@@ -12,9 +12,29 @@ records stay outside OMOP core.
 
 - `inbound_message` stores the exact payload, SHA-256 digest, duplicate chain, source metadata,
   canonical envelope, parser version, and parse status.
+- `inbound_envelope` stores one canonical envelope per report in a message, in ordinal order.
+- `envelope_load` and `envelope_value` link each loaded envelope to its `sdc_report`, patient,
+  episode key, dictionary version, and `naaccr_value` rows. These are logical cross-schema links.
 - `inbound_message_diagnostic` stores parser information, warnings, and errors.
 - `patient` is the local patient registry, keyed by `(assigning_authority,
   person_source_value)`, with partial birth dates represented as separate fields.
+
+#### Envelope contract
+
+Every parser emits the canonical envelope, and every loader reads only the envelope. Its shape is
+[`contracts/envelope.schema.json`](../contracts/envelope.schema.json) and its byte-level
+serialization is [`contracts/SERIALIZATION.md`](../contracts/SERIALIZATION.md).
+
+- `envelope_version` is `1`. `source`, `raw`, `patient`, and `report` are required; `values`,
+  `episode`, and `diagnostics` are optional and omitted when empty.
+- One HL7 v2 OBR group is one envelope. Envelopes from one byte stream share `raw.sha256` and one
+  `inbound_message` row, and differ by `source.obr_ordinal`.
+- Each answer in `values` has exactly one question identifier, `ecp_code` or `item_num`. A CAP
+  code's numeric prefix is never read as a NAACCR item number.
+- Decimal values are JSON strings that keep the source lexeme. Dates carry an explicit precision,
+  and components below it are null.
+- `intake load` derives `naaccr_value.episode_key` from `episode`, else the accession, else the
+  raw digest.
 
 `naaccr.naaccr_value.person_id` and `sdc.sdc_report.person_id` refer logically to
 `intake.patient.patient_id`, not directly to `omop.person.person_id`. Neither column has a
@@ -46,7 +66,8 @@ cross-schema foreign key. `1_person_and_period.sql` owns the 1:1 mapping into OM
   The value map is keyed `(item_num, code)` while `schema_item_code` is
   schema-scoped, so `naaccr.value_code_collision` lists current-generation pairs
   whose descriptions differ across schemas (#100); `concept_map_coverage` reports
-  coverage by layer for the generation that built the map rows.
+  coverage by layer for the generation that built the map rows. The layers and the two-slot
+  contract are described under "Concept map layers" below.
 - `report_group` is one accession for one intake patient at one sending facility, and
   `report_version` holds one row per loaded, accessioned `sdc_report`, with its envelope, raw
   message, report LOINC (the report type), selection flag, and predecessor. The first version of
@@ -67,8 +88,45 @@ FROM naaccr.data_dictionary_version
 WHERE algorithm = ? AND is_current = 1;
 ```
 
+An item's site-specific schemas come from the SSDI axis of the same generation. The canonical
+item→schema lookup is:
+
+```sql
+SELECT ss.schema_id, ss.schema_name, si.item_role
+FROM naaccr.schema_item si
+JOIN naaccr.staging_schema ss
+  ON ss.dd_version_id = si.dd_version_id
+ AND ss.schema_id_number = si.schema_id_number
+WHERE si.item_num = ? AND si.dd_version_id = ?;
+```
+
 Fetch, CSV, load, and verification details are in
 [`schemas/naaccr/DICTIONARY_LOAD.md`](schemas/naaccr/DICTIONARY_LOAD.md).
+
+#### Concept map layers
+
+Both map tables carry two concept slots. The bridge fills the `*_source_concept_id` and
+`*_concept_id` columns of its clinical rows from them, by the route tables below:
+
+| Slot | Map column | Holds |
+|---|---|---|
+| Source | `source_concept_id` | the item's or value's `NAACCR_LOCAL` concept, minted by `maps build`; never `0` |
+| Standard | `concept_id` | a valid standard OMOP concept, or `0` when none exists |
+
+The two slots never hold the same concept. A locally minted concept is non-standard, so it is
+never a standard target. A row's `mapping_layer` records where its standard slot came from. The
+layers apply in this order:
+
+| `mapping_layer` | Standard slot comes from |
+|---|---|
+| `curated_override` | an active row in the tracked override CSV; an explicit `0` is a reviewed "no target" |
+| `athena_standard` | a valid Athena `Maps to` relationship from the loaded `NAACCR` vocabulary |
+| `local_mint` | nothing; `concept_id` is `0` and only the source slot is populated |
+
+`NAACCR_LOCAL` IDs are stable within one database and are not comparable across independently
+built databases. On SQL Server, the manually run `NAACCR2026` supplement mints its own concepts in
+a separate ID range, so concept identity can also differ by dialect. Overrides, exclusions, ID
+ranges, and coverage are in [`schemas/naaccr/CONCEPT_MAPS.md`](schemas/naaccr/CONCEPT_MAPS.md).
 
 `naaccr_value.sdc_report_id` is a logical pointer to the source `sdc.sdc_report` row.
 `report_accession` remains as a denormalized business key, but the bridge joins by report ID so
@@ -98,6 +156,9 @@ The SDC XML path stores templates, instances, and submitted answers:
 - `sdc_form_answer`, including section, question, selected list item, typed response, units, and
   parent-answer context
 - `sdc_specimen` and `observation_specimens`
+
+These tables are intake-only. The C# SDC XML importer writes them, and no bridge, validation, or
+export script reads them, so SDC XML answers do not reach OMOP.
 
 The eCP path uses `sdc_report` for report headers and keeps its answer values in
 `naaccr.naaccr_value`. `sdc_report` carries accession, report LOINC, template identity, narrative,
@@ -362,6 +423,17 @@ bundles from different databases are not concept-comparable. No `intake`, `sdc`,
   file `demo.db`, the files are `demo.etl.db`, `demo.intake.db`, `demo.omop.db`,
   `demo.naaccr.db`, and `demo.sdc.db`.
 - **SQL Server:** `etl`, `intake`, `omop`, `naaccr`, and `sdc` are real schemas in one database.
+
+Toolchain support by dialect:
+
+| | SQLite | SQL Server |
+|---|---|---|
+| Python CLI (`sdc_cdm`), every verb | Supported | Supported |
+| C# SDC XML importer (`SdcCdm.Sdc`) | Supported | Not supported |
+
+The per-verb table is in the [README](../README.md#tool-support). No other dialect is executable;
+the reference OMOP files for the removed dialect are described in
+[`schemas/omop/VENDORED.md`](schemas/omop/VENDORED.md).
 
 SCHEMA-02 treats these storage differences as equivalent after normalization:
 

@@ -1,7 +1,8 @@
 # Rebuild SDC-CDM around a canonical intake envelope
 
-**Status:** Phases 0–4 are complete on `main` (#90–#94; Phase 4 landed as child issues 4.0–4.5,
-#141–#146). Phase 5 (#95) lands as one PR with no child issues. **Scope:** seven phases (0–6), each landing on `main` as
+**Status:** Phases 0–5 are complete on `main` (#90–#95; Phase 4 landed as child issues 4.0–4.5,
+#141–#146, and Phase 5 as one PR with no child issues). Phase 6 (#96) lands as child issues
+6.1–6.4, #157–#160. **Scope:** seven phases (0–6), each landing on `main` as
 squash-merged pull requests, one per child issue — see "Starting point".
 
 This is the controlling design document for the rebuild. Each phase's GitHub issue links to its
@@ -452,7 +453,9 @@ sample_data/test-fixtures/naaccr-dict/     raw API excerpt + derived CSV fixture
 sample_data/test-fixtures/ssdi/             synthetic staging API + 12 derived CSV fixtures
 notebooks/                                 recreated from scratch (see below)
 sample_data/                               single source of fixtures
-docs/{REBUILD_PLAN,SCHEMA_ARCHITECTURE,ROADMAP,TEST_PLAN}.md
+docs/{REBUILD_PLAN,ROADMAP}.md
+database/SCHEMA_ARCHITECTURE.md            current design (stays beside the DDL)
+TEST_PLAN.md                               test catalogue (stays at the root)
 ```
 
 `database/` holds DDL, seeds, and (from Phase 4) bridge and validation scripts only. The per-dialect statements
@@ -958,21 +961,21 @@ add their scripts to it.
 - **Delete `ECP_OMOP_MAPPING.md`.** *(Done in 4.5.)* Its central claim (`:64`) was false and its
   premise (`:14`) was replaced by domain routing. Its numeric/coded/text → OMOP column table now
   sits in `SCHEMA_ARCHITECTURE.md` beside the two-slot contract.
-- `TEST_PLAN.md` EXP-01 asserts a `NULL AS response` bug that is **already fixed** — verified:
+- *(Done in Phase 0.)* `TEST_PLAN.md` EXP-01 asserts a `NULL AS response` bug that is **already fixed** — verified:
   `GetSdcObsClasses` selects `sdc_form_answer.response` at `SdcCdmInSqlite.cs:578-600`. Delete the
   stale claim, and see "The FHIR export code, and what that means for `EXP-01`" under Phasing for the
   rest of that ID's disposition. Retarget the other test IDs at the new stage boundaries.
-- `SCHEMA_ARCHITECTURE.md` — five schemas, envelope contract, layered maps, per-dialect status
+- *(Done in 6.1, #157.)* `SCHEMA_ARCHITECTURE.md` — five schemas, envelope contract, layered maps, per-dialect status
   table, the two-slot concept contract, the note that `person_id` columns now hold
   `intake.patient_id`, and an explicit statement that the SDC reference is intake-only for the XML
   path.
-- `docs/ROADMAP.md` (new) — ICD-O-3 combination-concept `condition_occurrence` derivation, UCUM
+- *(Done in 6.1, #157.)* `docs/ROADMAP.md` (new) — ICD-O-3 combination-concept `condition_occurrence` derivation, UCUM
   `unit_concept_id` resolution, FHIR intake/export, NAACCR XML, CCDA, **PostgreSQL support end to
   end** (DDL, load, bridge, export — the dialect is deleted in this rebuild, so re-adding it means
   re-deriving the DDL from the SQLite reference plus the vendored OHDSI CDM), `PV1` →
   `visit_occurrence`, `SPM` → `specimen`, SDC template-driven answer validation, cross-authority
   person linkage.
-- **Purge the PostgreSQL claims** left behind by dropping the dialect: `README.md:18` and `:46`,
+- *(Done in Phase 0.)* **Purge the PostgreSQL claims** left behind by dropping the dialect: `README.md:18` and `:46`,
   `TEST_PLAN.md:20` (the `{sqlite,sqlserver,postgresql}` bridge glob that implies a file which never
   existed), `:187` (PostgreSQL ports), and `:250` (SCHEMA-02 DDL parity across three dialects →
   two). The two-column dialect matrix above is the honest replacement.
@@ -1131,8 +1134,19 @@ PR to `main` with its tests and documentation changes:
 row counts match the database; grepping the whole bundle for a known PHI string from the raw message
 returns zero hits.
 
-**Phase 6 — docs, notebooks, cleanup.** Drift fixes, roadmap, the three recreated notebooks, renames,
-re-vendoring, `FindTemplateItem`. Note `TEST_PLAN.md` is *not* first touched here — see "Test
+**Phase 6 — docs, notebooks, cleanup (#96).** Drift fixes, roadmap, the three recreated notebooks, renames,
+re-vendoring, `FindTemplateItem`. It lands as four children:
+
+| Child | Issue | Scope |
+|---|---|---|
+| 6.1 | #157 | `SCHEMA_ARCHITECTURE.md` additions, `docs/ROADMAP.md`, `TEST_PLAN.md` retargeting |
+| 6.2 | #158 | SQL Server `naaccr_value.dd_version_id` FK and lowercase `naaccr` table names, MSH-21 diagnostic, `FindTemplateItem` wired into the row-data importer |
+| 6.3 | #159 | re-vendor the OMOP DDL; after 6.2 because both touch the manifest and the script pins |
+| 6.4 | #160 | the three recreated notebooks, `python_cdm_utils/` deleted, notebook CI |
+
+6.1, 6.2, and 6.4 are independent. The "four known drift points" are the Doc drift bullets
+other than the roadmap: the ECP mapping document, the EXP-01 claim, the
+`SCHEMA_ARCHITECTURE.md` contracts, and the removed-dialect claims. Note `TEST_PLAN.md` is *not* first touched here — see "Test
 artifacts per phase" below; by this point it should need only the Phase 6 row.
 *Accept when:* no doc statement contradicts the code (spot-check the four known drift points); the
 dialect matrix is published; `TEST_PLAN.md` has no stale claims; all three notebooks execute
