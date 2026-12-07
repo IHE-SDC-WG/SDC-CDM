@@ -4,7 +4,7 @@
     Summarize how NAACCR Item/Value concepts were assigned, inserted,
     and linked within OMOP (concepts, relationships, source mappings).
   Notes:
-    - Requires NAACCR metadata in naaccr.* (naaccr.NAACCR_ITEM, naaccr.SCHEMA_ITEM_CODE, naaccr.REGISTRY)
+    - Requires NAACCR metadata in naaccr.* (naaccr.naaccr_item, naaccr.schema_item_code, naaccr.registry)
     - Requires prior execution of naaccr_omop_vocab.sql
     - Uses literal schema omop.* for OMOP tables
 */
@@ -70,7 +70,7 @@ ORDER BY count_by_class DESC, c.concept_class_id;
 -----------------------------
 SELECT 'Items: metadata vs map vs OMOP' AS section,
   (SELECT COUNT(*)
-  FROM naaccr.NAACCR_ITEM) AS total_metadata_items,
+  FROM naaccr.naaccr_item) AS total_metadata_items,
   (SELECT COUNT(*)
   FROM naaccr.NAACCR_CONCEPT_MAP) AS mapped_items,
   (SELECT COUNT(*)
@@ -93,7 +93,7 @@ ORDER BY m.item_num;
 SELECT TOP 20
   'Items: missing mappings (if any)' AS section,
   i.item_num
-FROM naaccr.NAACCR_ITEM i
+FROM naaccr.naaccr_item i
   LEFT JOIN naaccr.NAACCR_CONCEPT_MAP m ON m.item_num = i.item_num
 WHERE m.item_num IS NULL
 ORDER BY i.item_num;
@@ -103,7 +103,7 @@ ORDER BY i.item_num;
 -----------------------------
 SELECT 'Values: metadata vs map vs OMOP' AS section,
   (SELECT COUNT(*)
-  FROM naaccr.SCHEMA_ITEM_CODE) AS total_item_values,
+  FROM naaccr.schema_item_code) AS total_item_values,
   (SELECT COUNT(*)
   FROM naaccr.NAACCR_VALUE_CONCEPT_MAP) AS mapped_item_values,
   (SELECT COUNT(*)
@@ -129,7 +129,7 @@ SELECT TOP 20
   sic.item_num,
   sic.code AS value_code,
   sic.description AS value_name
-FROM naaccr.SCHEMA_ITEM_CODE sic
+FROM naaccr.schema_item_code sic
   LEFT JOIN naaccr.NAACCR_VALUE_CONCEPT_MAP v
   ON v.item_num = sic.item_num AND v.code = sic.code
 WHERE v.item_num IS NULL

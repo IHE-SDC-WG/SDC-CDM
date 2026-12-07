@@ -5,6 +5,7 @@ on:
     paths:
       - "database/**"
       - "src/python/**"
+      - "sample_data/test-fixtures/lri-validator/**"
       - "tools/**"
       - "pyproject.toml"
       - ".github/workflows/sqlserver.yml"
@@ -14,6 +15,7 @@ on:
     paths:
       - "database/**"
       - "src/python/**"
+      - "sample_data/test-fixtures/lri-validator/**"
       - "tools/**"
       - "pyproject.toml"
       - ".github/workflows/sqlserver.yml"
@@ -37,6 +39,8 @@ jobs:
           - 1433:1433
     steps:
       - uses: actions/checkout@v5
+      - name: Fetch the pre-migration build
+        run: git fetch --no-tags --depth=1 origin 8174614518f36428d4ac5fc89a83ab7cbaa972fa
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -66,6 +70,8 @@ jobs:
             exit 1
           fi
           /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "CREATE DATABASE sdc_cdm_test"
+          /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "CREATE DATABASE sdc_cdm_fresh_test"
+          /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "CREATE DATABASE sdc_cdm_upgrade_test"
           /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "CREATE DATABASE sdc_cdm_vocab_test"
           /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "CREATE DATABASE sdc_cdm_maps_test"
           /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$MSSQL_SA_PASSWORD" -Q "CREATE DATABASE sdc_cdm_bridge_test"
@@ -76,6 +82,8 @@ jobs:
           bridge_connection_string="DRIVER={ODBC Driver 18 for SQL Server};SERVER=localhost,1433;DATABASE=sdc_cdm_bridge_test;UID=sa;PWD=${MSSQL_SA_PASSWORD};Encrypt=yes;TrustServerCertificate=yes"
           bridge_utf8_connection_string="DRIVER={ODBC Driver 18 for SQL Server};SERVER=localhost,1433;DATABASE=sdc_cdm_bridge_utf8_test;UID=sa;PWD=${MSSQL_SA_PASSWORD};Encrypt=yes;TrustServerCertificate=yes"
           echo "SDC_CDM_SQLSERVER_CONNECTION_STRING=$connection_string" >> "$GITHUB_ENV"
+          echo "SDC_CDM_FRESH_SQLSERVER_CONNECTION_STRING=${connection_string/DATABASE=sdc_cdm_test/DATABASE=sdc_cdm_fresh_test}" >> "$GITHUB_ENV"
+          echo "SDC_CDM_UPGRADE_SQLSERVER_CONNECTION_STRING=${connection_string/DATABASE=sdc_cdm_test/DATABASE=sdc_cdm_upgrade_test}" >> "$GITHUB_ENV"
           echo "SDC_CDM_VOCAB_SQLSERVER_CONNECTION_STRING=$vocab_connection_string" >> "$GITHUB_ENV"
           echo "SDC_CDM_MAPS_SQLSERVER_CONNECTION_STRING=$maps_connection_string" >> "$GITHUB_ENV"
           echo "SDC_CDM_BRIDGE_SQLSERVER_CONNECTION_STRING=$bridge_connection_string" >> "$GITHUB_ENV"

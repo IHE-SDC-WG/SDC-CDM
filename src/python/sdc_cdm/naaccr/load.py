@@ -176,7 +176,7 @@ def _preflight_target(backend: DatabaseBackend) -> None:
             column
             for column in EXPECTED_ITEM_COLUMNS
             if backend.fetch_one(
-                "SELECT COL_LENGTH('naaccr.NAACCR_ITEM', ?)", (column,)
+                "SELECT COL_LENGTH('naaccr.naaccr_item', ?)", (column,)
             )[0]
             is not None
         }

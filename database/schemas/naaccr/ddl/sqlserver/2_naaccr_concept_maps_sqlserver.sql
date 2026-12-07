@@ -117,7 +117,7 @@ GO
 CREATE OR ALTER VIEW naaccr.concept_map_coverage AS
 WITH current_version AS (
     SELECT dd.algorithm, dd.dd_version_id
-    FROM naaccr.DATA_DICTIONARY_VERSION dd
+    FROM naaccr.data_dictionary_version dd
     JOIN naaccr.concept_map_build_state built
       ON built.singleton_id = 1
      AND built.algorithm = dd.algorithm
@@ -130,7 +130,7 @@ item_scope AS (
            ni.section,
            COALESCE(m.mapping_layer, 'unmapped') AS mapping_layer
     FROM current_version cv
-    JOIN naaccr.NAACCR_ITEM ni
+    JOIN naaccr.naaccr_item ni
       ON ni.dd_version_id = cv.dd_version_id
      AND ni.year_retired IS NULL
     LEFT JOIN naaccr.naaccr_concept_map m
@@ -142,12 +142,12 @@ value_scope AS (
            ni.section,
            COALESCE(m.mapping_layer, 'unmapped') AS mapping_layer
     FROM current_version cv
-    JOIN naaccr.NAACCR_ITEM ni
+    JOIN naaccr.naaccr_item ni
       ON ni.dd_version_id = cv.dd_version_id
      AND ni.year_retired IS NULL
     JOIN (
         SELECT DISTINCT dd_version_id, item_num, code
-        FROM naaccr.NAACCR_ITEM_ALLOWED_CODE
+        FROM naaccr.naaccr_item_allowed_code
     ) ac
       ON ac.dd_version_id = ni.dd_version_id
      AND ac.item_num = ni.item_num
@@ -179,7 +179,7 @@ GO
 CREATE OR ALTER VIEW naaccr.value_code_collision AS
 WITH current_version AS (
     SELECT algorithm, dd_version_id
-    FROM naaccr.DATA_DICTIONARY_VERSION
+    FROM naaccr.data_dictionary_version
     WHERE is_current = 1
 ),
 collisions AS (
@@ -194,7 +194,7 @@ collisions AS (
            MIN(NULLIF(UPPER(LTRIM(RTRIM(sic.description))), '')) AS norm_min,
            MAX(NULLIF(UPPER(LTRIM(RTRIM(sic.description))), '')) AS norm_max
     FROM current_version cv
-    JOIN naaccr.SCHEMA_ITEM_CODE sic
+    JOIN naaccr.schema_item_code sic
       ON sic.dd_version_id = cv.dd_version_id
     GROUP BY cv.algorithm, cv.dd_version_id, sic.item_num, sic.code
     HAVING COUNT(DISTINCT NULLIF(UPPER(LTRIM(RTRIM(sic.description))), '')) > 1
@@ -202,13 +202,13 @@ collisions AS (
 SELECT c.algorithm, c.dd_version_id, c.item_num, c.code,
        c.schema_count, c.description_count, c.obsolete_count,
        (SELECT MIN(LTRIM(RTRIM(s.description)))
-        FROM naaccr.SCHEMA_ITEM_CODE s
+        FROM naaccr.schema_item_code s
         WHERE s.dd_version_id = c.dd_version_id
           AND s.item_num = c.item_num
           AND s.code = c.code
           AND UPPER(LTRIM(RTRIM(s.description))) = c.norm_min) AS description_min,
        (SELECT MIN(LTRIM(RTRIM(s.description)))
-        FROM naaccr.SCHEMA_ITEM_CODE s
+        FROM naaccr.schema_item_code s
         WHERE s.dd_version_id = c.dd_version_id
           AND s.item_num = c.item_num
           AND s.code = c.code

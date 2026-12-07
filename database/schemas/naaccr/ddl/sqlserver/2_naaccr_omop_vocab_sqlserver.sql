@@ -16,7 +16,7 @@
 
   Assumptions
   - OMOP CDM v5.4 schema (incl. vocabulary tables) exists in omop
-  - Source NAACCR 3NF tables exist in schema: naaccr (naaccr.NAACCR_ITEM, naaccr.SCHEMA_ITEM_CODE, naaccr.REGISTRY)
+  - Source NAACCR 3NF tables exist in schema: naaccr (naaccr.naaccr_item, naaccr.schema_item_code, naaccr.registry)
   - This script uses literal schema-qualified object names.
 
   Custom concept_id range used here: [2,000,000,000 .. 2,099,999,999]
@@ -258,8 +258,8 @@ CREATE TABLE #naaccr_value_concept
 );
 
 ------------------------------------------------------------
--- 3) Assign concept_ids for NAACCR items (naaccr.NAACCR_ITEM)
---    Items are version-independent, so collapse NAACCR_ITEM across dd_version_id.
+-- 3) Assign concept_ids for NAACCR items (naaccr.naaccr_item)
+--    Items are version-independent, so collapse naaccr_item across dd_version_id.
 ------------------------------------------------------------
 -- Reuse concepts already minted on a previous run.
 ;WITH
@@ -267,7 +267,7 @@ CREATE TABLE #naaccr_value_concept
   AS
   (
     SELECT item_num, MAX(name) AS name
-    FROM naaccr.NAACCR_ITEM
+    FROM naaccr.naaccr_item
     GROUP BY item_num
   )
 INSERT INTO #naaccr_item_concept
@@ -290,7 +290,7 @@ WHERE c.concept_id BETWEEN @customLow AND @customHigh;
   AS
   (
     SELECT item_num, MAX(name) AS name
-    FROM naaccr.NAACCR_ITEM
+    FROM naaccr.naaccr_item
     GROUP BY item_num
   ),
   missing_items
@@ -337,7 +337,7 @@ LEFT JOIN omop.concept c ON c.concept_id = m.concept_id
 WHERE c.concept_id IS NULL;
 
 ------------------------------------------------------------
--- 4) Assign concept_ids for NAACCR value codes (naaccr.SCHEMA_ITEM_CODE)
+-- 4) Assign concept_ids for NAACCR value codes (naaccr.schema_item_code)
 --    Note: codes are defined at (item_num, code) granularity
 ------------------------------------------------------------
 -- Reuse concepts already minted on a previous run.
@@ -348,7 +348,7 @@ WHERE c.concept_id IS NULL;
       COALESCE(sic.code, N'') AS code,
       MAX(COALESCE(NULLIF(sic.description, N''), N'')) AS concept_name,
       CONCAT(CAST(sic.item_num AS NVARCHAR(50)), N'^', COALESCE(sic.code, N'')) AS concept_code
-    FROM naaccr.SCHEMA_ITEM_CODE sic
+    FROM naaccr.schema_item_code sic
     GROUP BY sic.item_num, COALESCE(sic.code, N'')
   )
 INSERT INTO #naaccr_value_concept
@@ -372,7 +372,7 @@ WHERE c.concept_id BETWEEN @customLow AND @customHigh;
       COALESCE(sic.code, N'') AS code,
       MAX(COALESCE(NULLIF(sic.description, N''), N'')) AS concept_name,
       CONCAT(CAST(sic.item_num AS NVARCHAR(50)), N'^', COALESCE(sic.code, N'')) AS concept_code
-    FROM naaccr.SCHEMA_ITEM_CODE sic
+    FROM naaccr.schema_item_code sic
     GROUP BY sic.item_num, COALESCE(sic.code, N'')
   ),
   missing_values
@@ -526,7 +526,7 @@ DROP TABLE IF EXISTS #naaccr_item_concept;
 DROP TABLE IF EXISTS #naaccr_value_concept;
 
 ------------------------------------------------------------
--- 7) Seed registry concepts (SEER, NPCR, COC, CCCR) from naaccr.REGISTRY
+-- 7) Seed registry concepts (SEER, NPCR, COC, CCCR) from naaccr.registry
 ------------------------------------------------------------
 DECLARE @nextRegId BIGINT;
 SELECT @nextRegId = ISNULL(MAX(c.concept_id), @customLow) + 1
@@ -539,7 +539,7 @@ WHERE c.concept_id BETWEEN @customLow AND @customHigh;
   (
     SELECT r.code, r.name,
       @nextRegId + ROW_NUMBER() OVER (ORDER BY r.code) - 1 AS concept_id
-    FROM naaccr.REGISTRY r
+    FROM naaccr.registry r
     WHERE NOT EXISTS (
     SELECT 1
     FROM omop.concept c

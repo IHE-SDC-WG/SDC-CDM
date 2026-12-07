@@ -48,6 +48,10 @@ class SqlServerBackend(DatabaseBackend):
             cursor = self.connection.cursor()
             for unit in units:
                 cursor.execute(unit)
+                # Finish the entire batch before submitting the next one.
+                # Procedures can emit informational results before later DDL runs.
+                while cursor.nextset():
+                    pass
             self.connection.commit()
         except Exception:
             self.connection.rollback()

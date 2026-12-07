@@ -37,7 +37,7 @@ ORDER BY relationship_id;
 -- NAACCR Items
 SELECT 'Item Counts' AS section,
   (SELECT COUNT(*)
-  FROM naaccr.NAACCR_ITEM)              AS naaccr_items,
+  FROM naaccr.naaccr_item)              AS naaccr_items,
   (SELECT COUNT(*)
   FROM naaccr.NAACCR_CONCEPT_MAP)       AS item_map_rows,
   (SELECT COUNT(*)
@@ -158,7 +158,7 @@ WHERE source_vocabulary_id='NAACCR2026' AND source_code='1068:1';
 SELECT TOP 10
   'Random Items Coverage' AS section,
   i.item_num, i.name, m.concept_id, c.concept_name
-FROM naaccr.NAACCR_ITEM i
+FROM naaccr.naaccr_item i
   LEFT JOIN naaccr.NAACCR_CONCEPT_MAP m ON m.item_num = i.item_num
   LEFT JOIN omop.concept c ON c.concept_id = m.concept_id
 ORDER BY NEWID();

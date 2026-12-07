@@ -21,6 +21,15 @@ wheels = [
 ]
 
 [[package]]
+name = "hl7apy"
+version = "1.3.5"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/eb/68/c200fbbdb320703046af1be1b9da6b9ff2e596e5081393180d25fa04b294/hl7apy-1.3.5.tar.gz", hash = "sha256:4ed02ae574ddcf9084b389bfcaf1e9023c4b2f4dfa2ce4ab42c430c4180a03fe", size = 959807, upload-time = "2024-03-13T11:34:28.128Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/91/f7/1150f6d878a05272858a9a2dedd5466e06003a02dd7c555b51f299656178/hl7apy-1.3.5-py2.py3-none-any.whl", hash = "sha256:c8b80ff5ad020bf9c1e68a6395cf45cb78db621f65569d1798c46eb1b657e27b", size = 974708, upload-time = "2024-03-13T11:34:16.213Z" },
+]
+
+[[package]]
 name = "iniconfig"
 version = "2.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -54,6 +63,14 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/19/74/a633ee74eb36c44aa6d1095e7cc5569bebf04342ee146178e2d36600708b/jsonschema_specifications-2025.9.1.tar.gz", hash = "sha256:b540987f239e745613c7a9176f3edb72b832a4ac465cf02712288397832b5e8d", size = 32855, upload-time = "2025-09-08T01:34:59.186Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/41/45/1a4ed80516f02155c51f51e8cedb3c1902296743db0bbc66608a0db2814f/jsonschema_specifications-2025.9.1-py3-none-any.whl", hash = "sha256:98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe", size = 18437, upload-time = "2025-09-08T01:34:57.871Z" },
+]
+
+[[package]]
+name = "naaccr-lri-validator"
+version = "0.1.0"
+source = { git = "https://github.com/IHE-SDC-WG/LRI-Validator.git?rev=6edab843f24ceb5ca15e6b58b15010c77507b509#6edab843f24ceb5ca15e6b58b15010c77507b509" }
+dependencies = [
+    { name = "hl7apy" },
 ]
 
 [[package]]
@@ -293,6 +310,9 @@ wheels = [
 name = "sdc-cdm"
 version = "0.1.0"
 source = { editable = "." }
+dependencies = [
+    { name = "naaccr-lri-validator" },
+]
 
 [package.optional-dependencies]
 sqlserver = [
@@ -306,6 +326,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "jsonschema", marker = "extra == 'test'", specifier = ">=4,<5" },
+    { name = "naaccr-lri-validator", git = "https://github.com/IHE-SDC-WG/LRI-Validator.git?rev=6edab843f24ceb5ca15e6b58b15010c77507b509" },
     { name = "pyodbc", marker = "extra == 'sqlserver'", specifier = ">=5,<6" },
     { name = "pytest", marker = "extra == 'test'", specifier = ">=8,<10" },
 ]
