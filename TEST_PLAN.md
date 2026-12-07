@@ -5,8 +5,10 @@ Tracking issue: [#82 — Create ETL Tests](https://github.com/IHE-SDC-WG/SDC-CDM
 This is a TDD-style catalog of the tests this repo should have. Each test has an ID so it
 can be referenced from PRs and checked off as it is implemented. Status legend:
 `[x]` implemented, `[ ]` not currently implemented, `(blocked)` waiting on a missing
-feature, `(coverage regression)` previously implemented but removed, and `(retired)` no
-longer applicable.
+fixture or feature inside the current scope, `(roadmap-blocked)` waiting on an item in
+[`docs/ROADMAP.md`](docs/ROADMAP.md) and not expected to run until that item is built,
+`(coverage regression)` previously implemented but removed, and `(retired)` no longer
+applicable.
 
 ## Architecture under test
 
@@ -39,13 +41,11 @@ selection. `sdc-cdm validate` runs the `validate` entry, `9_validate.sql`, and j
 Phase 4.5 retired the pre-rebuild `1_naaccr_sdc_to_omop.sql` and its validation script; every
 bridge test now runs the manifest scripts.
 
-## Proposed folder layout
+## Folder layout
 
 ```
-src/csharp/SdcCdm.Sdc.Tests/
-  Import/
-    SdcXml/          IMP-SDC-*
-src/python/tests/    MANIFEST-*, BUILD-*, IMP-HL7-*, INT-*, MAPS-*, OMOP-*, BRIDGE-*, schema tests
+src/csharp/SdcCdm.Sdc.Tests/   IMP-SDC-*
+src/python/tests/    MANIFEST-*, BUILD-*, IMP-HL7-*, INT-*, MAPS-*, OMOP-*, BRIDGE-*, CSV-*, schema tests
 tools/tests/         OMOP-01 attached-database layout test (pytest)
 contracts/golden/    frozen importer outputs
 sample_data/         single source of truth for fixtures (see Cleanup)
@@ -133,43 +133,48 @@ the HL7 parser cannot produce.
   `test_staging_schema_resolves_from_complete_item_inputs`,
   `test_staging_schema_is_null_with_diagnostic_for_hl7_ecp_input`.
 
-### 1.2 HL7 FHIR (CPDS bundles and mCODE) — `SdcCdm.FHIR.Importers.ImportFhir`
+### 1.2 HL7 FHIR (CPDS bundles and mCODE) — *(roadmap-blocked: FHIR intake)*
+
+> The C# FHIR importer was removed in Phase 0 and no FHIR parser exists. These rows keep the
+> intended coverage. They were written against the pre-rebuild tables, so when FHIR intake is
+> built (`docs/ROADMAP.md`, "FHIR intake and export") they are retargeted at the canonical
+> envelope and `intake load`, the same boundary as IMP-HL7 and INT.
 
 Fixtures: `sample_data/fhir/Bundle-CPDSBundleA.json`, `Bundle-CPDSBundleB.json`;
 mCODE example bundles (patient + staging + tumor marker) to be added under
 `sample_data/fhir/mcode/` from the [mCODE IG](https://hl7.org/fhir/us/mcode/) examples.
 
-- [ ] **IMP-FHIR-01** Import of a CPDS bundle completes and creates one `sdc.sdc_report`
+- [ ] **IMP-FHIR-01** *(roadmap-blocked)* Import of a CPDS bundle completes and creates one `sdc.sdc_report`
   per DiagnosticReport/Composition.
-- [ ] **IMP-FHIR-02** Patient resource maps to one `person` (no duplicate person on
+- [ ] **IMP-FHIR-02** *(roadmap-blocked)* Patient resource maps to one `person` (no duplicate person on
   re-import of a bundle referencing the same patient).
-- [ ] **IMP-FHIR-03** Each Observation in the bundle produces an answer row with the correct
+- [ ] **IMP-FHIR-03** *(roadmap-blocked)* Each Observation in the bundle produces an answer row with the correct
   question identifier and value (coded → code, quantity → number + unit, string → text).
-- [ ] **IMP-FHIR-04** Observation `hasMember`/section grouping is preserved as SDC
+- [ ] **IMP-FHIR-04** *(roadmap-blocked)* Observation `hasMember`/section grouping is preserved as SDC
   section/parent context in `sdc_form_answer`.
-- [ ] **IMP-FHIR-05** A bundle with an unsupported resource type is skipped gracefully with
+- [ ] **IMP-FHIR-05** *(roadmap-blocked)* A bundle with an unsupported resource type is skipped gracefully with
   a warning, not a crash.
-- [ ] **IMP-FHIR-06** Invalid JSON / non-Bundle input produces a clear error and no writes.
+- [ ] **IMP-FHIR-06** *(roadmap-blocked)* Invalid JSON / non-Bundle input produces a clear error and no writes.
 
 mCODE IG bundles (profiles the importer should recognize by `meta.profile` and map to the
 same canonical NAACCR + SDC shape):
 
-- [ ] **IMP-FHIR-07** Import an mCODE patient bundle: `CancerPatient` maps to one `person`
+- [ ] **IMP-FHIR-07** *(roadmap-blocked)* Import an mCODE patient bundle: `CancerPatient` maps to one `person`
   and a `PrimaryCancerCondition` Condition produces a report/answer row carrying the
   primary-site and histology codings (ICD-O-3 topography/morphology → the corresponding
   NAACCR items, e.g. 400/522).
-- [ ] **IMP-FHIR-08** mCODE staging observations (`TNMStageGroup`,
+- [ ] **IMP-FHIR-08** *(roadmap-blocked)* mCODE staging observations (`TNMStageGroup`,
   `TNMPrimaryTumorCategory`, `TNMRegionalNodesCategory`, `TNMDistantMetastasesCategory`)
   map to the matching NAACCR staging items in `naaccr_value`, preserving clinical vs.
   pathologic distinction from the profile/method.
-- [ ] **IMP-FHIR-09** `TumorMarkerTest` observations import as answer rows with coded or
+- [ ] **IMP-FHIR-09** *(roadmap-blocked)* `TumorMarkerTest` observations import as answer rows with coded or
   quantity values typed correctly (mirrors IMP-FHIR-03 for the mCODE profile).
-- [ ] **IMP-FHIR-10** mCODE `HumanSpecimen` resources referenced by observations land in
+- [ ] **IMP-FHIR-10** *(roadmap-blocked)* mCODE `HumanSpecimen` resources referenced by observations land in
   `sdc.sdc_specimen` / `observation_specimens` with the specimen linkage intact.
-- [ ] **IMP-FHIR-11** A bundle mixing mCODE-profiled and unprofiled resources imports the
+- [ ] **IMP-FHIR-11** *(roadmap-blocked)* A bundle mixing mCODE-profiled and unprofiled resources imports the
   recognized profiles and logs (not crashes on) the rest — profile detection is per
   resource, not per bundle.
-- [ ] **IMP-FHIR-12** Equivalence: an mCODE bundle and a CPDS bundle describing the same
+- [ ] **IMP-FHIR-12** *(roadmap-blocked)* Equivalence: an mCODE bundle and a CPDS bundle describing the same
   case converge to equivalent `naaccr_value` rows where their data elements overlap
   (companion to NAACCR-02).
 
@@ -192,21 +197,21 @@ Fixtures: `sample_data/sdc_xml/ADRENAL_GLAND.xml`, templates in `sample_data/sdc
 - [ ] **IMP-SDC-06** Re-import of the same submission package is detected (duplicate
   instance GUID) rather than duplicated.
 
-### 1.4 NAACCR XML — *(blocked: importer not implemented)*
+### 1.4 NAACCR XML — *(roadmap-blocked: importer not implemented)*
 
-- [ ] **IMP-NXML-01** Import a NAACCR XML file; same assertions as IMP-HL7-02..05 for the
+- [ ] **IMP-NXML-01** *(roadmap-blocked)* Import a NAACCR XML file; same assertions as IMP-HL7-02..05 for the
   XML representation.
-- [ ] **IMP-NXML-02** Items map through `naaccr.naaccr_item` xml_id, not item_num, where
+- [ ] **IMP-NXML-02** *(roadmap-blocked)* Items map through `naaccr.naaccr_item` xml_id, not item_num, where
   applicable.
 
-### 1.5 CCDA — *(blocked: importer not implemented)*
+### 1.5 CCDA — *(roadmap-blocked: importer not implemented)*
 
-- [ ] **IMP-CCDA-01** Import a CCDA document; patient + report + answers assertions
+- [ ] **IMP-CCDA-01** *(roadmap-blocked)* Import a CCDA document; patient + report + answers assertions
   mirroring 1.1/1.2. Needs a fixture in `sample_data/ccda/`.
 
 ---
 
-## 2. ETL "To NAACCR" tests — `EtlToNaaccr/`
+## 2. ETL "To NAACCR" tests
 
 These verify that **every import source converges to the same canonical NAACCR + SDC
 shape**, so the OMOP bridge only has to be tested once. FHIR and CCDA checks are outside
@@ -217,13 +222,13 @@ Phase 4.
   OBX-14 dates, and OBX-4 sub-IDs.
   *(coverage regression: Phase 0 deleted `SdcImporterTests.cs` and the C# HL7 importer;
   the expected rows remain frozen under `contracts/golden/`.)*
-- [ ] **NAACCR-02** *(from FHIR; outside Phase 4)* Importing the CPDS bundle for the same case yields
+- [ ] **NAACCR-02** *(roadmap-blocked; from FHIR)* Importing the CPDS bundle for the same case yields
   equivalent `naaccr_value` rows to NAACCR-01 where items overlap.
 - [ ] **NAACCR-03** *(from SDC XML; out of scope)* Importing `ADRENAL_GLAND.xml` retains CAP
   question identifiers such as `2129.1000043` in `ecp_code`. CKey-to-NAACCR mapping belongs
   outside this project, so no crosswalk, mapping seed, or mapping fixture is added here;
   verified `item_num` values arrive only from external preprocessing.
-- [ ] **NAACCR-04** *(from CCDA — blocked; outside Phase 4)* Same golden comparison once the importer exists.
+- [ ] **NAACCR-04** *(roadmap-blocked; from CCDA)* Same golden comparison once the importer exists.
 - [x] **NAACCR-05** *(Phase 4.5, `validate`)* Dictionary integrity: every non-NULL `naaccr_value.item_num` written by any
   importer exists in `naaccr.naaccr_item` (or is explicitly reported as unmapped);
   `ecp_code` rows cannot join by their numeric prefix. `validate` counts
@@ -242,7 +247,7 @@ Phase 4.
 
 ---
 
-## 3. ETL "To OMOP" tests — `EtlToOmop/`
+## 3. ETL "To OMOP" tests
 
 Target: the Phase 4 bridge scripts run by `sdc-cdm bridge` and the validation run by
 `sdc-cdm validate` (see `docs/REBUILD_PLAN.md`, "OMOP breadth, domain-routed"). Every ID names its
@@ -622,9 +627,13 @@ parity. The assertions these IDs described now run against the Python parser.
 
 ---
 
-## 7. SDC Object Model conformance & differential tests — `SdcObjectModel/`
+## 7. SDC Object Model refactor checks *(roadmap-blocked)*
 
-Library under test as an **oracle**: [`rmoldwin/SDC_ObjectModel`](https://github.com/rmoldwin/SDC_ObjectModel/tree/Features/NET10/Net10Main),
+Target: the refactor of the C# SDC XML importer onto the SDC Object Model (`docs/ROADMAP.md`,
+"C# SDC importer on the SDC Object Model"). These twelve IDs are that refactor's acceptance
+checks. None can run until `SdcCdm.Sdc` references the library, so all are roadmap-blocked.
+
+Library: [`rmoldwin/SDC_ObjectModel`](https://github.com/rmoldwin/SDC_ObjectModel/tree/Features/NET10/Net10Main),
 project `SDC.Schema` — the official IHE SDC object model. It deserializes SDC XML into a
 typed tree rooted at `FormDesignType : ITopNode`, validates it (`SdcValidate` /
 `SdcValidationReport`), navigates/retrieves nodes (`SdcUtil` — `GetSortedSubtreeList`,
@@ -634,65 +643,80 @@ IComparer utilities).
 Why this belongs in the plan: `ImportXmlForm.cs` is a hand-rolled `XElement` parser
 (namespace `urn:ihe:qrph:sdc:2016`). It traverses nested sections, questions, and selected
 list items, and supports string, integer/int, and decimal response children. Other SDC item
-and response types remain outside its supported subset. The OM tells us *what a form
-actually contains*, so these tests assert the pipeline is **complete against the model**,
-not merely that it "ran without throwing." The response persistence defect is now pinned by
-IMP-SDC-03; differential tests would extend that check across every fixture.
+and response types remain outside its supported subset. The refactor replaces that walk with
+the OM's typed tree. The OM tells us *what a form actually contains*, so these checks assert
+the refactored importer is **complete against the model**, not merely that it "ran without
+throwing." The response persistence defect is pinned today by IMP-SDC-03; these checks
+extend it across every fixture.
 
 Fixtures: the existing `sample_data/sdc_xml/*.xml` submissions and
 `sample_data/sdc_templates/*` templates; expected sets are **derived from the OM at test
-time**, so no new golden files are needed for the core oracle tests (SDCOM-03/04).
+time**, so no new golden files are needed for the core checks (SDCOM-03/04).
 
-- [ ] **SDCOM-01** *(build/dependency setup)* Create a separate optional conformance test
-  project under `src/csharp/`, reference `SDC.Schema`, and deserialize one fixture to
-  `FormDesignType`. Keep the core `SdcCdm.Sdc` project independent of the oracle package.
-- [ ] **SDCOM-02** *(fixture validity)* Every SDC XML fixture (`sdc_xml/` submissions and
+- [ ] **SDCOM-01** *(roadmap-blocked; build/dependency setup)* `SdcCdm.Sdc` references `SDC.Schema`, and
+  `XmlFormImporter` deserializes a fixture to `FormDesignType` and reads the typed tree
+  instead of walking `XElement`. The existing IMP-SDC tests pass unchanged.
+- [ ] **SDCOM-02** *(roadmap-blocked; fixture validity)* Every SDC XML fixture (`sdc_xml/` submissions and
   `sdc_templates/` templates) deserializes into the OM and passes `SdcValidate` with zero
   errors. Guards the whole SDC test surface against malformed / hand-edited XML so later
   assertions are trustworthy.
-- [ ] **SDCOM-03** *(question inventory oracle → strengthens IMP-SDC-03/04)* Deserialize the
+- [ ] **SDCOM-03** *(roadmap-blocked; question inventory oracle → strengthens IMP-SDC-03/04)* Deserialize the
   form with the OM, enumerate its Question/ListItem nodes via `SdcUtil`, and assert the
-  importer wrote **exactly one** `sdc_form_answer` per answered question, **none** for
+  refactored importer wrote **exactly one** `sdc_form_answer` per answered question, **none** for
   unanswered ones, and that the full question identifiers match the OM-derived
   set. No hand-maintained expected list — the OM is the expected list.
-- [ ] **SDCOM-04** *(answer value oracle, review finding #1)* For every answered
+- [ ] **SDCOM-04** *(roadmap-blocked; answer value oracle, review finding #1)* For every answered
   `Response`/selected `ListItem`/`ResponseUnits` the OM exposes, the value that lands in
-  `sdc`/`naaccr` equals the OM's value. This extends the import-side IMP-SDC-03 check; FHIR
+  `sdc.sdc_form_answer` equals the OM's value. This extends the import-side IMP-SDC-03 check; FHIR
   re-export remains the roadmap-blocked EXP-01 test.
-- [ ] **SDCOM-05** *(multi-select lists)* For a multi-select `ListField`, the OM's count of
+- [ ] **SDCOM-05** *(roadmap-blocked; multi-select lists)* For a multi-select `ListField`, the OM's count of
   `selected="true"` `ListItem`s equals the number of answer rows; deselected items produce
   zero rows and never leak a value.
-- [ ] **SDCOM-06** *(coded list items)* `ListItem` codings surfaced by the OM (coded
+- [ ] **SDCOM-06** *(roadmap-blocked; coded list items)* `ListItem` codings surfaced by the OM (coded
   value / code system, not just `title`/`name`) are captured, so coded answers can map to
   NAACCR / OMOP concepts instead of degrading to free text.
-- [ ] **SDCOM-07** *(response data types)* `ResponseField` `dataType` coverage: the OM
+- [ ] **SDCOM-07** *(roadmap-blocked; response data types)* `ResponseField` `dataType` coverage: the OM
   distinguishes typed responses (string, integer, decimal, date/dateTime, boolean, …). One
   assertion per dataType a fixture exercises, that it imports with the correct value shape.
-  Directly targets the current parser reading only `Response/string@val`. *(some variants
-  blocked pending fixtures that exercise them.)*
-- [ ] **SDCOM-08** *("other, specify" — `ListItemResponseField`)* A fill-in list item (a
+  The hand-rolled parser reads only string, integer/int, and decimal children. *(some
+  variants blocked pending fixtures that exercise them.)*
+- [ ] **SDCOM-08** *(roadmap-blocked; "other, specify" — `ListItemResponseField`)* A fill-in list item (a
   `ListItem` carrying a `ListItemResponseField`) must persist **both** the selected item and
   the typed-in response — the OM shows both; the importer path
   (`ProcessListField → ProcessResponseField`) must not keep one and drop the other.
-- [ ] **SDCOM-09** *(repeating sections / repeated items)* Where the OM reports a repeating
+- [ ] **SDCOM-09** *(roadmap-blocked; repeating sections / repeated items)* Where the OM reports a repeating
   section or repeated question (multiple instances), the importer produces one answer row
   per instance with distinct section/instance context — not a single collapsed row.
-- [ ] **SDCOM-10** *(item types the importer ignores — mirrors IMP-HL7-07 philosophy)*
-  Enumerate the OM item types **not** handled by `ProcessChildItems`/`ProcessQuestion`
+- [ ] **SDCOM-10** *(roadmap-blocked; item types the importer ignores — mirrors IMP-HL7-07 philosophy)*
+  Enumerate the OM item types **not** handled by the refactored importer
   (e.g. `DisplayedItem`, injected/lookup lists, blob/attachment responses). Each must be
   either handled or logged as a warning — never silently dropped. *(blocked on fixtures that
   contain these item types.)*
-- [ ] **SDCOM-11** *(structural parity)* The section/parent nesting the importer flattens
+- [ ] **SDCOM-11** *(roadmap-blocked; structural parity)* The section/parent nesting the importer flattens
   into `section_id`/`section_guid`/parent-observation context matches the OM's tree
   parentage from `SdcUtil` navigation for the same nodes — guards the flattened hierarchy
   against the model's actual tree.
-- [ ] **SDCOM-12** *(export re-serialization round trip — companion to EXP-03)* If/when the
+- [ ] **SDCOM-12** *(roadmap-blocked; export re-serialization round trip — companion to EXP-03)* If/when the
   pipeline emits SDC XML, that output deserializes and passes `SdcValidate`, and compares
   equal to a canonical serialization via the library's compare utility for the
   supported/documented-loss subset.
 
-> Optionality: `SDC.Schema` is a large dependency. Keep this section in a separate test
-> project so the core C# suite remains small; all current C# projects target `net10.0`.
+> Dependency: the refactor makes `SDC.Schema`, a large package, a dependency of `SdcCdm.Sdc`.
+> All current C# projects target `net10.0`.
+
+## 8. Documentation checks (Phase 6)
+
+- [x] **DOC-01** *(review check, #157)* No statement in `README.md`,
+  `database/SCHEMA_ARCHITECTURE.md`, `docs/ROADMAP.md`, or this file contradicts the code at
+  the four drift points named in `docs/REBUILD_PLAN.md` "Doc drift": the deleted ECP mapping
+  document, the EXP-01 claim, the architecture document's contracts, and removed-dialect
+  claims. Repeat the spot-check in any PR that changes a schema or a CLI verb.
+- [x] **DOC-02** The removed dialect is named only in the declared reference files, which
+  include the roadmap (the removed-dialect guard module in `src/python/tests/`:
+  `test_removed_dialect_text_is_limited_to_declared_references`,
+  `test_only_four_vendored_reference_paths_remain`).
+
+The notebook execution checks arrive with the recreated notebooks (#160).
 
 ## Cleanup (from issue #82)
 
@@ -714,8 +738,11 @@ time**, so no new golden files are needed for the core oracle tests (SDCOM-03/04
    (done).
 2. **CLEAN-01** alongside, so new tests are written against `sample_data/` from day one.
 3. Phase 5 CSV-export checks `CSV-01..06` (#95) (done).
-4. FHIR and SDC XML content tests, then blocked items (NAACCR XML, CCDA) as those importers
-   land. `EXP-01` remains roadmap-blocked with the FHIR work.
-5. **SDCOM-01/02** to stand up the optional SDC.Schema oracle, then **SDCOM-03/04**. Once
-   wired in, these replace hand-maintained SDC-XML expected sets and provide a
-   fixture-agnostic check for IMP-SDC-03.
+4. **Phase 6 in child order** (#96): 6.1 `DOC-01/02` (#157, done); 6.2 the MSH-21 and
+   SQL Server `naaccr` checks (#158); 6.3 the vendored-DDL pins (#159); 6.4 the notebook
+   execution checks (#160).
+5. Remaining SDC XML content tests (`IMP-SDC-06`).
+6. Roadmap-blocked items as their roadmap work lands: `IMP-FHIR-*`, `NAACCR-02`, and
+   `EXP-01..04` with FHIR intake and export, `IMP-NXML-*`, `IMP-CCDA-01` and `NAACCR-04` with
+   CCDA, and **SDCOM-01/02** then **SDCOM-03/04** with the SDC Object Model refactor. Once that refactor lands, the SDCOM checks replace
+   hand-maintained SDC XML expected sets.

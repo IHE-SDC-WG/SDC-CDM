@@ -35,6 +35,7 @@ def test_removed_dialect_text_is_limited_to_declared_references() -> None:
         ":(exclude)database/schemas/omop/VENDORED.md",
         ":(exclude)database/manifest.json",
         ":(exclude)docs/REBUILD_PLAN.md",
+        ":(exclude)docs/ROADMAP.md",
     )
 
     assert hits == []

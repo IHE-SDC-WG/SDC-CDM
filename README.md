@@ -11,7 +11,8 @@ SDC-CDM models CAP eCP and NAACCR data in one physical database with five logica
 The active design is documented in
 [database/SCHEMA_ARCHITECTURE.md](database/SCHEMA_ARCHITECTURE.md). The diagrams directory is
 still named [`three-schema/`](diagrams/three-schema/) for continuity, but its overview covers
-all five current schemas.
+all five current schemas. Work that is deliberately out of scope is listed in
+[docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Database build
 
@@ -243,6 +244,9 @@ narrative report. Handle it as PHI.
 | Python `sdc_cdm dict load` / `dict verify` | Supported | Supported |
 | Python `sdc_cdm dict fetch` | Network-only; target ignored | Network-only; target ignored |
 | Python `sdc_cdm ssdi fetch` | Network-only; target ignored | Network-only; target ignored |
+| Python `sdc_cdm vocab load` / `vocab check` | Supported | Supported |
+| Python `sdc_cdm constants resolve` | Supported | Supported |
+| Python `sdc_cdm maps build` / `maps coverage` | Supported | Supported |
 | Python `sdc_cdm intake ingest` / `intake load` | Supported | Supported |
 | Python `sdc_cdm reports supersede` | Supported | Supported |
 | Python `sdc_cdm bridge` | Supported | Supported |
