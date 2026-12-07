@@ -11,7 +11,8 @@ records stay outside OMOP core.
 `intake` owns data needed before a source message can become clinical rows:
 
 - `inbound_message` stores the exact payload, SHA-256 digest, duplicate chain, source metadata,
-  canonical envelope, parser version, and parse status.
+  parser version, and parse status. Its `envelope_json` and `envelope_version` columns predate
+  `inbound_envelope` and are no longer written.
 - `inbound_envelope` stores one canonical envelope per report in a message, in ordinal order.
 - `envelope_load` and `envelope_value` link each loaded envelope to its `sdc_report`, patient,
   episode key, dictionary version, and `naaccr_value` rows. These are logical cross-schema links.
@@ -160,8 +161,10 @@ The SDC XML path stores templates, instances, and submitted answers:
   parent-answer context
 - `sdc_specimen` and `observation_specimens`
 
-These tables are intake-only. The C# SDC XML importer writes them, and no bridge, validation, or
-export script reads them, so SDC XML answers do not reach OMOP.
+These tables are intake-only. The C# SDC XML importer writes `template_sdc`, `template_item`,
+`template_instance`, and `sdc_form_answer`; `template_term_map`, `template_map_content`,
+`sdc_specimen`, and `observation_specimens` have no writer today. No bridge, validation, or
+export script reads any of them, so SDC XML answers do not reach OMOP.
 
 The eCP path uses `sdc_report` for report headers and keeps its answer values in
 `naaccr.naaccr_value`. `sdc_report` carries accession, report LOINC, template identity, narrative,

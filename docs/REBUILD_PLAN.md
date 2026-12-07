@@ -81,7 +81,7 @@ with cross-language parity:
 | CKey → NAACCR mapping | **Outside this project.** No crosswalk, mapping seeds, or mapping fixtures here. Verified `item_num` values arrive from external preprocessing; unmapped `ecp_code` values are retained and never interpreted by numeric prefix. |
 | Report versions | **Retain every version; select explicitly.** Group by patient, sending facility, and accession; distinguish versions by report type. The first version of each type is selected until an explicit supersession names a successor — newer receipt alone never replaces. |
 | Export format | **CSV per OMOP table**, canonical OHDSI layout, with `manifest.json` and a `CDM_SOURCE` row. |
-| Dialects | **SQLite + SQL Server only.** PostgreSQL is **removed from the tree**, not deferred in place — see below. The OHDSI PostgreSQL CDM files remain in the vendored upstream drop but are absent from `manifest.json`, so no driver applies them. Re-adding the dialect is roadmap. |
+| Dialects | **SQLite + SQL Server only.** PostgreSQL is **removed from the tree**, not deferred in place — see below. The OHDSI PostgreSQL CDM files remain in the vendored upstream drop and `manifest.json` lists them only under `excluded`, so no driver applies them. Re-adding the dialect is roadmap. |
 | FHIR | Roadmap only. |
 
 ---

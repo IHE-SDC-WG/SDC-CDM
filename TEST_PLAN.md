@@ -222,13 +222,13 @@ Phase 4.
   OBX-14 dates, and OBX-4 sub-IDs.
   *(coverage regression: Phase 0 deleted `SdcImporterTests.cs` and the C# HL7 importer;
   the expected rows remain frozen under `contracts/golden/`.)*
-- [ ] **NAACCR-02** *(from FHIR; outside Phase 4)* Importing the CPDS bundle for the same case yields
+- [ ] **NAACCR-02** *(roadmap-blocked; from FHIR)* Importing the CPDS bundle for the same case yields
   equivalent `naaccr_value` rows to NAACCR-01 where items overlap.
 - [ ] **NAACCR-03** *(from SDC XML; out of scope)* Importing `ADRENAL_GLAND.xml` retains CAP
   question identifiers such as `2129.1000043` in `ecp_code`. CKey-to-NAACCR mapping belongs
   outside this project, so no crosswalk, mapping seed, or mapping fixture is added here;
   verified `item_num` values arrive only from external preprocessing.
-- [ ] **NAACCR-04** *(from CCDA — blocked; outside Phase 4)* Same golden comparison once the importer exists.
+- [ ] **NAACCR-04** *(roadmap-blocked; from CCDA)* Same golden comparison once the importer exists.
 - [x] **NAACCR-05** *(Phase 4.5, `validate`)* Dictionary integrity: every non-NULL `naaccr_value.item_num` written by any
   importer exists in `naaccr.naaccr_item` (or is explicitly reported as unmapped);
   `ecp_code` rows cannot join by their numeric prefix. `validate` counts
@@ -742,7 +742,7 @@ The notebook execution checks arrive with the recreated notebooks (#160).
    SQL Server `naaccr` checks (#158); 6.3 the vendored-DDL pins (#159); 6.4 the notebook
    execution checks (#160).
 5. Remaining SDC XML content tests (`IMP-SDC-06`).
-6. Roadmap-blocked items as their roadmap work lands: `IMP-FHIR-*` and `EXP-01..04` with FHIR
-   intake and export, `IMP-NXML-*`, `IMP-CCDA-01`, and **SDCOM-01/02** then **SDCOM-03/04**
-   with the SDC Object Model refactor. Once that refactor lands, the SDCOM checks replace
+6. Roadmap-blocked items as their roadmap work lands: `IMP-FHIR-*`, `NAACCR-02`, and
+   `EXP-01..04` with FHIR intake and export, `IMP-NXML-*`, `IMP-CCDA-01` and `NAACCR-04` with
+   CCDA, and **SDCOM-01/02** then **SDCOM-03/04** with the SDC Object Model refactor. Once that refactor lands, the SDCOM checks replace
    hand-maintained SDC XML expected sets.

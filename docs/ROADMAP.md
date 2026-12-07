@@ -39,7 +39,8 @@ visit link on notes, measurements, observations, and conditions.
 ### `SPM` → `specimen`
 
 **Today:** the HL7 v2 parser does not read `SPM`, and the bridge writes no `omop.specimen` rows.
-The `sdc.sdc_specimen` tables belong to the SDC XML path only.
+The `sdc.sdc_specimen` and `sdc.observation_specimens` tables belong to the SDC XML path and have
+no writer today.
 
 **Adds:** specimen identity in the envelope and `omop.specimen` rows linked to the report's
 clinical rows.
@@ -63,7 +64,7 @@ the C# importer writes the `sdc` tables directly.
 ### FHIR intake and export
 
 **Today:** the C# FHIR importer and exporter were removed in Phase 0. The CPDS fixtures remain in
-`sample_data/fhir/`. `IMP-FHIR-01..12` and `EXP-01..04` are roadmap-blocked.
+`sample_data/fhir/`. `IMP-FHIR-01..12`, `NAACCR-02`, and `EXP-01..04` are roadmap-blocked.
 
 **Adds:** a FHIR bundle parser (CPDS, then mCODE) and a FHIR export beside the CSV bundle. See #7
 and #6.
@@ -76,7 +77,7 @@ and #6.
 
 ### CCDA
 
-**Today:** no importer and no fixture. `IMP-CCDA-01` is roadmap-blocked.
+**Today:** no importer and no fixture. `IMP-CCDA-01` and `NAACCR-04` are roadmap-blocked.
 
 **Adds:** a CCDA parser and a fixture under `sample_data/ccda/`. See #5.
 
@@ -85,8 +86,9 @@ and #6.
 ### PostgreSQL support end to end
 
 **Today:** the dialect is removed. SQLite and SQL Server are the only executable dialects. The
-OHDSI PostgreSQL CDM files stay in the vendored drop as reference copies, absent from
-`database/manifest.json` (see [`VENDORED.md`](../database/schemas/omop/VENDORED.md)).
+OHDSI PostgreSQL CDM files stay in the vendored drop as reference copies. `database/manifest.json`
+lists them under `excluded`, so no driver applies them (see
+[`VENDORED.md`](../database/schemas/omop/VENDORED.md)).
 
 **Adds:** DDL for all five schemas, a backend, bulk load, the bridge and validation scripts, and
 export, plus a CI job. The starting point is the SQLite DDL and the vendored CDM, not the deleted
