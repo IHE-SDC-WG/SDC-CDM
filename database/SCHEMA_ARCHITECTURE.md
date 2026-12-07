@@ -21,9 +21,12 @@ records stay outside OMOP core.
 
 #### Envelope contract
 
-Every parser emits the canonical envelope, and every loader reads only the envelope. Its shape is
+In the Python intake pipeline, the parser emits the canonical envelope and `intake load` reads
+only the envelope. Its shape is
 [`contracts/envelope.schema.json`](../contracts/envelope.schema.json) and its byte-level
-serialization is [`contracts/SERIALIZATION.md`](../contracts/SERIALIZATION.md).
+serialization is [`contracts/SERIALIZATION.md`](../contracts/SERIALIZATION.md). The C# SDC XML
+importer is outside this contract: it reads the XML and writes the `sdc` tables directly, with
+no envelope and no `intake` rows.
 
 - `envelope_version` is `1`. `source`, `raw`, `patient`, and `report` are required; `values`,
   `episode`, and `diagnostics` are optional and omitted when empty.

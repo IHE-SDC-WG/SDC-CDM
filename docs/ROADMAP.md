@@ -12,9 +12,10 @@ and the checks that wait on these items are marked `(roadmap-blocked)` in
 
 ### ICD-O-3 combination concepts for `condition_occurrence`
 
-**Today:** each selected report group gets one thin condition from the primary-site item (400)
-alone. `condition_concept_id` is the value map's Condition-domain target or `0`. No histology or
-behavior is read.
+**Today:** each selected report group with a non-blank primary-site value (item 400) gets one
+thin condition from that value alone. `condition_concept_id` is the value map's
+Condition-domain target or `0`. A group without one, such as a narrative-only report, gets no
+condition. No histology or behavior is read.
 
 **Adds:** deriving the ICD-O-3 site + histology + behavior combination concept, and the standard
 condition it maps to, from the group's captured values.
@@ -54,9 +55,10 @@ This is also what would let the schema-scoped value meanings behind #100 be told
 
 ## Source formats
 
-Every new format is a parser that emits the canonical envelope
+Each format below would be a Python parser that emits the canonical envelope
 ([`contracts/envelope.schema.json`](../contracts/envelope.schema.json)). Loading, the bridge,
-validation, and export do not change.
+validation, and export do not change. SDC XML is the one current format outside the envelope;
+the C# importer writes the `sdc` tables directly.
 
 ### FHIR intake and export
 
