@@ -75,6 +75,32 @@ public class TemplateRowDataImporterTests
         Assert.Equal(4L, CountItems(store));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ChildSeenBeforeItsParentIsLinkedWithoutNewRows(bool separateImports)
+    {
+        using var store = new SdcSqliteStore("SdcCdm.Tests", inMemory: true);
+        store.BuildSchema();
+        var fixture = File.ReadAllLines(CsvPath);
+
+        if (separateImports)
+        {
+            ImportRows(store, fixture[0], fixture[2]);
+            TemplateRowDataImporter.ImportTemplateRowData(store, CsvPath);
+        }
+        else
+        {
+            ImportRows(store, fixture[0], fixture[2], fixture[1]);
+        }
+
+        long templateId = store.FindTemplateSdcClass(TemplateId)!.Value;
+        long parentId = store.FindTemplateItem(templateId, ParentCKey)!.Value;
+        long childId = store.FindTemplateItem(templateId, ChildCKey)!.Value;
+        Assert.Equal(parentId, ReadParent(store, childId));
+        Assert.Equal(2L, CountItems(store));
+    }
+
     [Fact]
     public void TwoTemplateVersionsCanShareParentAndChildCKeys()
     {

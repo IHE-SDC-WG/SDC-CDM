@@ -49,7 +49,7 @@ def test_real_manifest_script_counts_are_pinned() -> None:
             "database/schemas/omop/ddl/sqlite/4_OMOPCDM_sqlite_5.4_indices.sql": (70, 0),
             "database/schemas/naaccr/ddl/sqlite/1_naaccr_sqlite_ddl.sql": (38, 2),
             "database/schemas/naaccr/ddl/sqlite/3_naaccr_report_version_sqlite.sql": (7, 2),
-            "database/schemas/sdc/ddl/sqlite/1_sdc_sqlite_ddl.sql": (15, 2),
+            "database/schemas/sdc/ddl/sqlite/1_sdc_sqlite_ddl.sql": (16, 2),
             # Bridge scripts hold one statement per unit in both dialects.
             "database/etl/sqlite/1_person_and_period.sql": (18, 0),
             "database/etl/sqlite/2_note.sql": (14, 0),

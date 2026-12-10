@@ -367,6 +367,18 @@ public sealed class SdcSqliteStore : ISdcCdm, IDisposable
         return result is null ? null : Convert.ToInt64(result);
     }
 
+    public void SetTemplateItemParentIfMissing(long templateItemId, long parentTemplateItemId)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText =
+            @"UPDATE sdc.template_item
+              SET parent_template_item_id = @parentTemplateItemId
+              WHERE template_item_id = @templateItemId AND parent_template_item_id IS NULL";
+        cmd.Parameters.AddWithValue("@templateItemId", templateItemId);
+        cmd.Parameters.AddWithValue("@parentTemplateItemId", parentTemplateItemId);
+        cmd.ExecuteNonQuery();
+    }
+
     public ISdcCdm.TemplateItem? WriteTemplateItem(in ISdcCdm.TemplateItemDTO templateItem)
     {
         using var cmd = connection.CreateCommand();

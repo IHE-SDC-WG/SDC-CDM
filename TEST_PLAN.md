@@ -148,6 +148,11 @@ the HL7 parser cannot produce.
   upstream LRI profile syntax, type, composition, and ballot-conflict checks. Verify one
   header finding across two OBRs, correct routing of the second report's finding, preservation
   of MSH-21 past 255 characters, and successful load when advisory validation cannot finish.
+- [x] **IMP-HL7-13** Compare dates with their UTC offsets for modern LRI as well as Vol V,
+  keeping upstream's invalid-date findings. Refuse an eCP repeat suffix larger than the segment
+  count before validation, recording `HL7_VALIDATION_UNAVAILABLE`. When CAP metadata is out of
+  position, record one set of eCP findings from the LOINC-based recheck and keep the
+  metadata-order warning.
 
 The catalog below is pinned to ruleset `LRI-NAACCR-E6-2026-05-v2` at commit `6edab843`.
 Modern LRI declares the NAACCR component by name or OID. A declaration containing other
@@ -182,17 +187,17 @@ column lists existing checks and calls out overlaps where coverage differs.
 | `LRI-24` | Modern LRI, Vol V, undeclared | Advisory warning. When a single OBR belongs to the ORC and both filler IDs are comparable. | None. |
 | `LRI-25` | Modern LRI | Advisory warning. | None. |
 | `LRI-28` | Modern LRI | Advisory warning. | None. |
-| `LRI-33` | Modern LRI, Vol V, undeclared | Advisory warning. When comparable OBR-8 precedes OBR-7. | None. |
+| `LRI-33` | Modern LRI, Vol V, undeclared | Advisory warning. When comparable OBR-8 precedes OBR-7, compared with UTC offsets. | None. |
 | `LRI-34` | Modern LRI | Advisory warning. | None. |
 | `STATUS-001` | Modern LRI, Vol V, undeclared | Advisory warning. When populated and recognized OBR-25 and OBX-11 codes conflict. | None. |
-| `DATE-001` | Modern LRI, Vol V, undeclared | Advisory warning. For impossible order of comparable OBR or specimen dates. | `INVALID_DATE` for invalid dates in fields CDM extracts. |
+| `DATE-001` | Modern LRI, Vol V, undeclared | Advisory warning. For impossible order of comparable OBR or specimen dates, compared with UTC offsets. Modern LRI also keeps upstream's invalid-date findings and the SPM-17 checks against OBR-7 and OBX-14. | `INVALID_DATE` for invalid dates in fields CDM extracts. |
 | `OBR4-001` | Modern LRI | Advisory warning. | None. |
 | `STYLE-001` | Modern LRI | Advisory warning. | None. |
 | `STYLE-002` | Modern LRI | Advisory warning. | None. |
 | `NARRATIVE-001` | Modern LRI | Advisory warning. | None. |
 | `OBX4-001` | Modern LRI, Vol V, undeclared | Advisory warning. When repeated non-metadata OBX-3 identifiers lack OBX-4. | `REPEATED_OBX_COMPONENT` covers a different case, repeated normalized components of one value. |
 | `ECP-001` | Modern LRI, Vol V, undeclared | Advisory warning. For full CAP eCP identifiers and coding systems. | `NON_CAP_IDENTIFIER` for unsupported OBX-3 question codes. |
-| `ECP-002` | Modern LRI, Vol V, undeclared | Advisory warning. For full CAP eCP repeat suffixes and coding. | None. |
+| `ECP-002` | Modern LRI, Vol V, undeclared | Advisory warning. For full CAP eCP repeat suffixes and coding. A suffix larger than the segment count yields `HL7_VALIDATION_UNAVAILABLE` instead. | None. |
 | `ECP-003` | Modern LRI, Vol V, undeclared | Advisory warning. For full CAP eCP parent-link syntax and references to prior answers. | None. |
 | `DEPRECATED-001` | Modern LRI | Advisory warning. | None. |
 | `LRI-NAACCR-01` | Modern LRI | Advisory warning. | None. |
@@ -295,6 +300,9 @@ Fixtures: `sample_data/sdc_xml/ADRENAL_GLAND.xml`, templates in `sample_data/sdc
   with separate item rows and within-version parent links. This follows the NAACCR forms
   generator's versioned form IDs and item-number-based question IDs.
   [Form builder](https://github.com/IHE-SDC-WG/NAACCR-SDC-Forms/blob/b118e7505685f9fe13ed1f342893cef44a7497bf/src/NaaccrSdc.Core/NaaccrFormBuilder.cs#L43-L97)
+- [x] **IMP-SDC-CSV-04** A child seen before its parent, in the same file or an earlier
+  import, is linked once the parent has a row. No item rows are added and existing parent
+  links are left alone. Item lookups use an index on `(template_sdc_id, template_item_sdcid)`.
 
 ### 1.4 NAACCR XML — *(roadmap-blocked: importer not implemented)*
 

@@ -15,6 +15,7 @@ METADATA_ORDER = tuple(CONSTANTS["metadata_loincs"])
 METADATA_LOINCS = frozenset(METADATA_ORDER)
 OBSERVATION_STATUSES = frozenset("ABCDFINPWX")
 REPORT_STATUSES = frozenset("ACFIMPX")
+INVALID_DATE = "The field contains an invalid date/time."
 
 
 def _component(value: str, number: int) -> str:
@@ -68,7 +69,10 @@ def _precedes(first: str, second: str) -> bool:
                 and left[1] <= right[0])
 
 
-def _legacy_dates(evaluator: Evaluator, obr: Segment, specimens: list[Segment]) -> None:
+def _dates(
+    evaluator: Evaluator, obr: Segment, observations: list[Segment], specimens: list[Segment],
+    *, modern: bool,
+) -> None:
     for code, field, detail in (
         ("LRI-33", 8, "OBR-8 precedes OBR-7."),
         ("DATE-001", 22, "The report status date precedes OBR-7."),
@@ -77,10 +81,19 @@ def _legacy_dates(evaluator: Evaluator, obr: Segment, specimens: list[Segment]) 
             evaluator.add(code, f"OBR-{field}", obr.line, detail)
     for specimen in specimens:
         start = _component(specimen.field(17), 1)
-        if _precedes(_component(specimen.field(17), 2), start):
+        finish = _component(specimen.field(17), 2) or start
+        if _precedes(finish, start):
             evaluator.add("DATE-001", "SPM-17.2", specimen.line, "Specimen collection ends before it starts.")
         if _precedes(specimen.field(18), start):
             evaluator.add("DATE-001", "SPM-18", specimen.line, "Specimen receipt precedes collection.")
+        if not modern:
+            continue
+        # These replace the upstream comparisons, which ignore UTC offsets.
+        if _precedes(start, obr.field(7)) or _precedes(obr.field(7), start):
+            evaluator.add("DATE-001", "SPM-17.1/OBR-7", specimen.line, "SPM-17.1 does not equal OBR-7.")
+        for item in observations:
+            if _precedes(item.field(14), start) or _precedes(finish, item.field(14)):
+                evaluator.add("DATE-001", "OBX-14", item.line, "Observation date is outside SPM-17.")
 
 
 def _legacy_order(evaluator: Evaluator, orc: Segment, obr: Segment) -> None:
@@ -184,6 +197,12 @@ def _report_groups(segments: list[Segment]) -> tuple[list[list[Segment]], dict[i
 
 
 def _evaluate(raw: bytes, segments: list[Segment]) -> dict[int, list[dict[str, str]]]:
+    # Upstream expands range(1, suffix) for each repeated question. A contiguous
+    # run cannot be longer than the message, so larger suffixes are refused here.
+    for segment in segments:
+        match = ECP_RE.fullmatch(_component(segment.field(3), 1)) if segment.name == "OBX" else None
+        if match and match.group(2) and (len(match.group(2)) > 9 or int(match.group(2)) > len(segments)):
+            raise ValueError("repeat suffix exceeds the segment count")
     profile = segments[0].field(21)
     modern, lri_style = _declared_profiles(profile)
     evaluator = Evaluator(segments)
@@ -201,6 +220,9 @@ def _evaluate(raw: bytes, segments: list[Segment]) -> dict[int, list[dict[str, s
             line = segments[finding.line_number - 1].line if finding.line_number else None
             if finding.rule_id in {"LRI-23", "LRI-24", "LRI-25"} and line not in paired_obr_lines:
                 continue
+            # Upstream compares dates without their UTC offsets; _dates repeats those checks.
+            if finding.rule_id == "LRI-33" or (finding.rule_id == "DATE-001" and finding.message != INVALID_DATE):
+                continue
             findings.append((finding, line))
     elif lri_style:
         evaluator.profile()
@@ -210,20 +232,27 @@ def _evaluate(raw: bytes, segments: list[Segment]) -> dict[int, list[dict[str, s
             "detail": f"MSH-21 line {segments[0].line}: Unrecognized message profile declaration.",
         })
 
+    rechecked: set[int] = set()
     for ordinal, (obr, *group) in enumerate(report_segments, 1):
         locations.update((item.line, ordinal) for item in (obr, *group))
         observations = [item for item in group if item.name == "OBX"]
         if not modern:
             if ordinal in paired_orders:
                 _legacy_order(evaluator, paired_orders[ordinal], obr)
-            _legacy_dates(evaluator, obr, [item for item in group if item.name == "SPM"])
             _legacy_observations(evaluator, obr, observations)
+        if not modern or ordinal in paired_orders:
+            _dates(evaluator, obr, observations, [item for item in group if item.name == "SPM"], modern=modern)
         # Upstream assumes the first three OBXs contain the metadata. Find them
         # by LOINC when the report does not follow that ordering or has no ORC pair.
         metadata_prefix = tuple(_component(item.field(3), 1) for item in observations[:3])
         checked_upstream = modern and ordinal in paired_orders and metadata_prefix == METADATA_ORDER
         _ecp(evaluator, observations, modern=modern, checked_upstream=checked_upstream)
+        if not checked_upstream:
+            rechecked.update(item.line for item in observations)
 
+    # Upstream's positional eCP findings are replaced by the LOINC-based recheck.
+    findings = [(finding, line) for finding, line in findings
+                if not (finding.rule_id.startswith("ECP-") and line in rechecked)]
     findings.extend((finding, finding.line_number) for finding in evaluator.findings)
     for finding, line in dict.fromkeys(findings):
         location = finding.location + (f" line {line}" if line is not None else "")

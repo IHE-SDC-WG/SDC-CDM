@@ -43,6 +43,9 @@ public static class TemplateRowDataImporter
         var records = csv.GetRecords<TemplateRowData>().ToList();
 
         var ckeyToRowIdMap = new Dictionary<(long TemplateId, string CKey), long>();
+        // Items whose parent may be absent in the database: reused rows, and new
+        // rows that precede their parent in the file. Linked once every item has an ID.
+        var unlinked = new List<(long ItemId, (long TemplateId, string CKey) ParentKey)>();
 
         // Loop through each record
         string lastSdcId = string.Empty;
@@ -98,6 +101,8 @@ public static class TemplateRowDataImporter
             lastSdcPk = templateSdcPk;
             long templateId = templateSdcPk.Value;
             var itemKey = (templateId, record.ItemCkey);
+            var parentKey = (templateId, record.ParentCkey);
+            bool hasParent = !string.IsNullOrEmpty(record.ParentCkey);
             if (ckeyToRowIdMap.ContainsKey(itemKey))
             {
                 continue;
@@ -105,13 +110,14 @@ public static class TemplateRowDataImporter
             if (sdcCdm.FindTemplateItem(templateId, record.ItemCkey) is long existingId)
             {
                 ckeyToRowIdMap[itemKey] = existingId;
+                if (hasParent)
+                    unlinked.Add((existingId, parentKey));
                 continue;
             }
 
             long? parentTemplateItemId = null;
-            if (!string.IsNullOrEmpty(record.ParentCkey))
+            if (hasParent)
             {
-                var parentKey = (templateId, record.ParentCkey);
                 parentTemplateItemId = ckeyToRowIdMap.TryGetValue(parentKey, out long parentId)
                     ? parentId
                     : sdcCdm.FindTemplateItem(templateId, record.ParentCkey);
@@ -134,6 +140,14 @@ public static class TemplateRowDataImporter
                 throw new Exception($"Could not create template item record for {record.ItemCkey}");
 
             ckeyToRowIdMap[itemKey] = templateItem.Value.TemplateItemId;
+            if (hasParent && !parentTemplateItemId.HasValue)
+                unlinked.Add((templateItem.Value.TemplateItemId, parentKey));
+        }
+
+        foreach (var (itemId, parentKey) in unlinked)
+        {
+            if (ckeyToRowIdMap.TryGetValue(parentKey, out long parentId) && parentId != itemId)
+                sdcCdm.SetTemplateItemParentIfMissing(itemId, parentId);
         }
     }
 }

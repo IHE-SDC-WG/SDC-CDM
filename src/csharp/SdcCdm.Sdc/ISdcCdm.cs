@@ -86,6 +86,8 @@ public interface ISdcCdm
 
     long? FindTemplateItem(long templateSdcId, string templateItemSdcid);
 
+    void SetTemplateItemParentIfMissing(long templateItemId, long parentTemplateItemId);
+
     TemplateInstanceRecord? GetTemplateInstanceRecord(long templateInstanceClassPk);
 
     List<SdcObsClass> GetSdcObsClasses(long templateInstanceClassPk);

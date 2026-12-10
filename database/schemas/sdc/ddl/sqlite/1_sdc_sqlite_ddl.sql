@@ -124,6 +124,8 @@ CREATE TABLE IF NOT EXISTS sdc.observation_specimens (
     sdc_specimen_id INTEGER NOT NULL REFERENCES sdc_specimen(sdc_specimen_id)
 );
 
+CREATE INDEX IF NOT EXISTS sdc.idx_template_item_template_ckey
+    ON template_item (template_sdc_id, template_item_sdcid);
 CREATE INDEX IF NOT EXISTS sdc.idx_sdc_report_accession
     ON sdc_report (report_accession);
 CREATE INDEX IF NOT EXISTS sdc.idx_sdc_report_inbound_envelope

@@ -235,3 +235,42 @@ def test_old_two_report_message_loads_27_values(backend) -> None:
     message_id = _load(backend, raw, 2, 27)
     assert _findings(backend, message_id, "UNRECOGNIZED_MESSAGE_PROFILE") == []
     assert _findings(backend, message_id, "ECP-003") == []
+
+
+@pytest.mark.parametrize("profile", [PROFILE, LEGACY], ids=["modern", "vol-v"])
+def test_oversized_repeat_suffix_is_refused_before_validation(backend, profile) -> None:
+    raw = _set_field(MODERN, "MSH", 21, profile)
+    question = "200.100004300__5000000^Primary Site^CAPECP.RPT^^^^200.100004300^^CAPECP"
+    message_id = _load(backend, _set_field(raw, "OBX", 3, question, 4), 1, 4)
+    [(severity, detail)] = _findings(backend, message_id, "HL7_VALIDATION_UNAVAILABLE")
+    assert severity == "warning" and "ValueError" in detail
+    assert _findings(backend, message_id, "ECP-002") == []
+
+
+def test_modern_dates_compare_offsets_and_keep_invalid_date_findings(backend) -> None:
+    # OBR-8 and SPM-18 follow collection once their offsets are applied, and
+    # SPM-17 names the OBR-7 instant in UTC.
+    raw = _set_field(MODERN, "OBR", 8, "202608270800-0600")
+    raw = _set_field(raw, "SPM", 17, "202608271300+0000")
+    raw = _set_field(raw, "SPM", 18, "202608270830-0500")
+    message_id = _load(backend, raw, 1, 4)
+    assert _findings(backend, message_id, "LRI-33") == []
+    assert _findings(backend, message_id, "DATE-001") == []
+    message_id = _load(backend, _set_field(MODERN, "OBR", 22, "20261340"), 1, 4)
+    [(_, detail)] = _findings(backend, message_id, "DATE-001")
+    assert detail.startswith("OBR 1: OBR-22 line 5") and "invalid date/time" in detail
+    message_id = _load(backend, _set_field(MODERN, "SPM", 17, "202608271400+0000"), 1, 4)
+    [(_, detail)] = _findings(backend, message_id, "DATE-001")
+    assert detail.startswith("OBR 1: SPM-17.1/OBR-7 line 13")
+
+
+def test_modern_misplaced_version_metadata_gets_one_set_of_ecp_findings(backend) -> None:
+    lines = _set_field(MODERN, "OBX", 4, "+bad", 5).splitlines()
+    lines.insert(11, lines.pop(7))
+    # The blank line makes upstream segment numbers differ from source lines.
+    raw = b"\n".join(lines).replace(b"\nPV1|", b"\n\nPV1|") + b"\n"
+    message_id = _load(backend, raw, 1, 4)
+    assert _findings(backend, message_id, "ECP-001") == []
+    [(_, detail)] = _findings(backend, message_id, "ECP-003")
+    assert detail.startswith("OBR 1: OBX-4 line 10")
+    assert len(_findings(backend, message_id, "STYLE-002")) == 1
