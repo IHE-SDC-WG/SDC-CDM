@@ -7,6 +7,9 @@ name = "sdc-cdm"
 version = "0.1.0"
 description = "SDC-CDM database build tooling"
 requires-python = ">=3.11"
+dependencies = [
+    "naaccr-lri-validator @ git+https://github.com/IHE-SDC-WG/LRI-Validator.git@6edab843f24ceb5ca15e6b58b15010c77507b509",
+]
 
 [project.optional-dependencies]
 sqlserver = ["pyodbc>=5,<6"]

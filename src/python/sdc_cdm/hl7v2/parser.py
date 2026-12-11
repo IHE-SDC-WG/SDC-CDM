@@ -2,7 +2,7 @@
 
 Segment field access and MLLP boundary handling were adapted from
 IHE-SDC-WG/LRI-Validator at 00db61bc10e3ca85f297c88c553a837bb80f1c3a.
-That project's ballot-draft validation rules are deliberately not an ingest gate.
+Applicable ballot-draft findings are advisory intake diagnostics.
 """
 
 from __future__ import annotations
@@ -11,9 +11,12 @@ import hashlib
 import json
 import re
 import unicodedata
-from dataclasses import dataclass
 from datetime import date
 from typing import Any
+
+from lri_validator.validator import Segment
+
+from .advisory import advisory_diagnostics
 
 PARSER_NAME = "sdc-cdm-hl7v2"
 PARSER_VERSION = "1"
@@ -35,20 +38,6 @@ class Hl7ParseError(ValueError):
     """The message cannot produce a trustworthy envelope."""
 
 
-@dataclass(frozen=True, slots=True)
-class Segment:
-    name: str
-    parts: tuple[str, ...]
-    line: int
-
-    def field(self, number: int) -> str:
-        if self.name == "MSH":
-            if number == 1:
-                return "|"
-            number -= 1
-        return self.parts[number] if number < len(self.parts) else ""
-
-
 def _component(value: str, number: int) -> str:
     parts = value.split("^")
     return parts[number - 1] if number <= len(parts) else ""
@@ -59,7 +48,10 @@ def _segments(raw: bytes) -> list[Segment]:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise Hl7ParseError("HL7 message is not UTF-8") from exc
-    text = text.strip(" \t\r\n")
+    text = text.rstrip(" \t\r\n")
+    leading = re.match(r"[ \t\r\n]*", text).group()
+    first_line = len(re.findall(r"\r\n|\r|\n", leading)) + 1
+    text = text[len(leading):]
     if text.startswith("\x0b"):
         if text.endswith("\x1c\r"):
             text = text[1:-2]
@@ -69,12 +61,13 @@ def _segments(raw: bytes) -> list[Segment]:
             raise Hl7ParseError("incomplete MLLP frame")
     elif "\x0b" in text or "\x1c" in text:
         raise Hl7ParseError("embedded MLLP frame")
-    lines = [line for line in re.split(r"\r\n|\r|\n", text) if line.strip()]
-    if not lines or sum(line.startswith("MSH|") for line in lines) != 1:
+    lines = [(index, line) for index, line in enumerate(re.split(r"\r\n|\r|\n", text), first_line)
+             if line.strip()]
+    if not lines or sum(line.startswith("MSH|") for _, line in lines) != 1:
         raise Hl7ParseError("exactly one MSH segment is required")
-    if lines[0].startswith(("FHS|", "BHS|")) or not lines[0].startswith("MSH|"):
+    if not lines[0][1].startswith("MSH|"):
         raise Hl7ParseError("message must start with MSH")
-    return [Segment(line[:3], tuple(line.split("|")), index) for index, line in enumerate(lines, 1)]
+    return [Segment(line[:3], tuple(line.split("|")), index) for index, line in lines]
 
 
 def decode_hl7(value: str) -> str:
@@ -269,6 +262,7 @@ def parse_hl7(raw: bytes) -> list[dict[str, Any]]:
     obrs = [i for i, item in enumerate(segments) if item.name == "OBR"]
     if not obrs:
         raise Hl7ParseError("OBR segment is missing")
+    advisory_by_report = advisory_diagnostics(raw, segments)
     envelopes: list[dict[str, Any]] = []
     for ordinal, start in enumerate(obrs, 1):
         end = obrs[ordinal] if ordinal < len(obrs) else len(segments)
@@ -302,6 +296,7 @@ def parse_hl7(raw: bytes) -> list[dict[str, Any]]:
             values = _values(observations, report.get("observation_date"), diagnostics)
             if values:
                 envelope["values"] = values
+        diagnostics.extend(advisory_by_report.get(ordinal, ()))
         if diagnostics:
             envelope["diagnostics"] = diagnostics
         envelopes.append(envelope)

@@ -17,7 +17,7 @@ BEGIN
         received_by NVARCHAR(255) NULL,
         message_control_id NVARCHAR(255) NULL,
         sending_facility NVARCHAR(255) NULL,
-        message_profile NVARCHAR(255) NULL,
+        message_profile NVARCHAR(MAX) NULL,
         envelope_json NVARCHAR(MAX) NULL,
         envelope_version NVARCHAR(20) NULL,
         parser_name NVARCHAR(255) NULL,
@@ -41,6 +41,10 @@ GO
 -- One byte stream may contain several OBR reports. The parent envelope_json
 -- columns predate this table and remain nullable for existing databases; new
 -- ingestion writes canonical envelopes here only.
+IF COL_LENGTH(N'intake.inbound_message', N'message_profile') = 510
+    ALTER TABLE intake.inbound_message ALTER COLUMN message_profile NVARCHAR(MAX) NULL;
+GO
+
 IF OBJECT_ID('intake.inbound_envelope', 'U') IS NULL
 BEGIN
     CREATE TABLE intake.inbound_envelope (

@@ -92,6 +92,10 @@ def test_two_reports_narrative_values_provenance_and_duplicate_bytes(tmp_path: P
         assert load_message(backend, first_id, algorithm="TEST_PHASE3").report_count == 2
         assert load_message(backend, first_id, algorithm="TEST_PHASE3").report_count == 0
         assert load_message(backend, duplicate_id, algorithm="TEST_PHASE3").skipped_duplicate_messages == 1
+        assert not backend.fetch_all(
+            "SELECT code FROM intake.inbound_message_diagnostic "
+            "WHERE inbound_message_id = ? AND detail LIKE '%MSH-21%'", (first_id,),
+        )
         reports = backend.fetch_all(
             "SELECT sdc_report_id, report_loinc, report_text FROM sdc.sdc_report "
             "ORDER BY sdc_report_id"

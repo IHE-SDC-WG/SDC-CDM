@@ -133,6 +133,99 @@ the HL7 parser cannot produce.
   `test_staging_schema_resolves_from_complete_item_inputs`,
   `test_staging_schema_is_null_with_diagnostic_for_hl7_ecp_input`.
 
+### 1.1b Advisory HL7 data quality (#158)
+
+- [x] **IMP-HL7-10** Store applicable offline findings with the rule ID, field, source line
+  when available, and upstream severity. Upstream errors and warnings are ETL warnings.
+  Store upstream information as `info` with its severity in the detail. Intake and load tests
+  assert persisted diagnostics and report and value counts.
+- [x] **IMP-HL7-11** Exercise broken parent-link syntax, a missing prior answer, eCP repeat
+  numbering and coding, mismatched order IDs, conflicting statuses, impossible date order,
+  and repeated OBX identifiers with missing sub-IDs. The historical 19-value and 27-value
+  fixtures still load. Reordered CAP metadata still yields the same template and answer count.
+- [x] **IMP-HL7-12** Accept both Vol V declarations and omitted MSH-21. Keep the undeclared
+  two-OBR goldens byte-identical. Warn on unknown standalone declarations and exercise the
+  upstream LRI profile syntax, type, composition, and ballot-conflict checks. Verify one
+  header finding across two OBRs, correct routing of the second report's finding, preservation
+  of MSH-21 past 255 characters, and successful load when advisory validation cannot finish.
+- [x] **IMP-HL7-13** Compare dates with their UTC offsets for modern LRI as well as Vol V,
+  keeping upstream's invalid-date findings. Refuse an eCP repeat suffix larger than the segment
+  count before validation, recording `HL7_VALIDATION_UNAVAILABLE`. When CAP metadata is out of
+  position, record one set of eCP findings from the LOINC-based recheck and keep the
+  metadata-order warning.
+
+The catalog below is pinned to ruleset `LRI-NAACCR-E6-2026-05-v2` at commit `6edab843`.
+Modern LRI declares the NAACCR component by name or OID. A declaration containing other
+recognized LRI components still gets the MSH-21 checks. Vol V and undeclared messages get
+the listed subset when the source fields establish the condition. Optional registry-content
+checks require a separate decision about reference data and network use. The CDM diagnostic
+column lists existing checks and calls out overlaps where coverage differs.
+[Upstream rule catalog](https://github.com/IHE-SDC-WG/LRI-Validator/blob/6edab843f24ceb5ca15e6b58b15010c77507b509/src/lri_validator/catalog.json)
+
+| Rule | Message family | ETL disposition | Existing CDM diagnostic or check |
+|---|---|---|---|
+| `INPUT-001` | All input families | Parser rejection, or `HL7_VALIDATION_UNAVAILABLE` if only the advisory validator rejects the input boundary. | `PARSE_FAILED` for a CDM framing or input rejection. |
+| `ER7-001` | Modern LRI | Advisory warning. | `PARSE_FAILED` when CDM also fails to parse. |
+| `LRI-13` | Modern LRI | The CDM framing/parser gate enforces the separator before advisory checks run. | `PARSE_FAILED` for an unsupported separator. |
+| `LRI-14` | Modern LRI | Advisory warning. | None. |
+| `LRI-15` | Modern LRI | The CDM parser gate enforces message identity before advisory checks run. | `PARSE_FAILED` for an unsupported message type. |
+| `LRI-16` | Modern LRI | Advisory warning. | None. |
+| `LRI-11` | LRI-style MSH-21 | Advisory warning. | None. |
+| `LRI-2` | LRI-style MSH-21 | Advisory warning. | None. |
+| `LRI-3` | LRI-style MSH-21 | Advisory warning. | None. |
+| `LRI-NAACCR-PROFILE` | LRI-style MSH-21 | Advisory warning. | None. |
+| `DRAFT-CONFLICT-01` | LRI-style MSH-21 | Advisory info. The accompanying `LRI-11` is a warning. | None. |
+| `STRUCTURE-001` | Modern LRI | Advisory warning. | `PARSE_FAILED` for a missing MSH, PID, or OBR. |
+| `DSC-001` | Modern LRI | Advisory warning. | None. |
+| `FIELD-R` | Modern LRI | Advisory warning. | `PARSE_FAILED` for a missing usable PID-3 identifier. |
+| `COMPONENT-R` | Modern LRI | Advisory warning. | None. |
+| `COMPONENT-X` | Modern LRI | Advisory warning. | None. |
+| `FIELD-RE` | Modern LRI | Advisory warning. | None. |
+| `CARDINALITY-001` | Modern LRI | Advisory warning. | None. |
+| `SETID-001` | Modern LRI | Advisory warning. | None. |
+| `LRI-23` | Modern LRI, Vol V, undeclared | Advisory warning. When a single OBR belongs to the ORC and both placer IDs are comparable. | None. |
+| `LRI-24` | Modern LRI, Vol V, undeclared | Advisory warning. When a single OBR belongs to the ORC and both filler IDs are comparable. | None. |
+| `LRI-25` | Modern LRI | Advisory warning. | None. |
+| `LRI-28` | Modern LRI | Advisory warning. | None. |
+| `LRI-33` | Modern LRI, Vol V, undeclared | Advisory warning. When comparable OBR-8 precedes OBR-7, compared with UTC offsets. | None. |
+| `LRI-34` | Modern LRI | Advisory warning. | None. |
+| `STATUS-001` | Modern LRI, Vol V, undeclared | Advisory warning. When populated and recognized OBR-25 and OBX-11 codes conflict. | None. |
+| `DATE-001` | Modern LRI, Vol V, undeclared | Advisory warning. For impossible order of comparable OBR or specimen dates, compared with UTC offsets. Modern LRI also keeps upstream's invalid-date findings and the SPM-17 checks against OBR-7 and OBX-14. | `INVALID_DATE` for invalid dates in fields CDM extracts. |
+| `OBR4-001` | Modern LRI | Advisory warning. | None. |
+| `STYLE-001` | Modern LRI | Advisory warning. | None. |
+| `STYLE-002` | Modern LRI | Advisory warning. | None. |
+| `NARRATIVE-001` | Modern LRI | Advisory warning. | None. |
+| `OBX4-001` | Modern LRI, Vol V, undeclared | Advisory warning. When repeated non-metadata OBX-3 identifiers lack OBX-4. | `REPEATED_OBX_COMPONENT` covers a different case, repeated normalized components of one value. |
+| `ECP-001` | Modern LRI, Vol V, undeclared | Advisory warning. For full CAP eCP identifiers and coding systems. | `NON_CAP_IDENTIFIER` for unsupported OBX-3 question codes. |
+| `ECP-002` | Modern LRI, Vol V, undeclared | Advisory warning. For full CAP eCP repeat suffixes and coding. A suffix larger than the segment count yields `HL7_VALIDATION_UNAVAILABLE` instead. | None. |
+| `ECP-003` | Modern LRI, Vol V, undeclared | Advisory warning. For full CAP eCP parent-link syntax and references to prior answers. | None. |
+| `DEPRECATED-001` | Modern LRI | Advisory warning. | None. |
+| `LRI-NAACCR-01` | Modern LRI | Advisory warning. | None. |
+| `LRI-NAACCR-02` | Modern LRI | Advisory warning. | None. |
+| `LRI-NAACCR-03` | Modern LRI | Advisory warning. | None. |
+| `LRI-NAACCR-04` | Modern LRI | Advisory warning. | None. |
+| `LRI-NAACCR-05` | Modern LRI | Advisory warning. | None. |
+| `LRI-NAACCR-06` | Modern LRI | Advisory warning. | None. |
+| `HD04-001` | Modern LRI | Advisory warning. | None. |
+| `LRI-NAACCR-07` | Modern LRI | Advisory warning. | None. |
+| `LRI-NAACCR-08` | Modern LRI | Advisory warning. | None. |
+| `SPM9-001` | Modern LRI | Advisory warning. | None. |
+| `CONTENT-EXTRACT-01` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-SITE-01` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-COMBO-01` | Optional registry content | Outside automatic intake. | `STAGING_SCHEMA_UNRESOLVED` covers absence of a unique local staging match. |
+| `CONTENT-COMBO-02` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-COMBO-03` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-FIELD-01` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-FIELD-02` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-FIELD-03` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-HEME-01` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-HEME-02` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-RECODE-01` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-RECODE-02` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-DICT-01` | Optional registry content | Outside automatic intake. | Bridge checks item numbers against the local dictionary. |
+| `CONTENT-MPH-01` | Optional registry content | Outside automatic intake. | None. |
+| `CONTENT-API-01` | Optional registry content | Outside automatic intake. | None. |
+
 ### 1.2 HL7 FHIR (CPDS bundles and mCODE) — *(roadmap-blocked: FHIR intake)*
 
 > The C# FHIR importer was removed in Phase 0 and no FHIR parser exists. These rows keep the
@@ -196,6 +289,20 @@ Fixtures: `sample_data/sdc_xml/ADRENAL_GLAND.xml`, templates in `sample_data/sdc
   links the instance to the template.
 - [ ] **IMP-SDC-06** Re-import of the same submission package is detected (duplicate
   instance GUID) rather than duplicated.
+
+#### CAP template row-data CSV
+
+- [x] **IMP-SDC-CSV-01** Re-importing `TemplateHistory-small.csv` preserves both item row IDs,
+  the parent link, and the item count.
+- [x] **IMP-SDC-CSV-02** A child-only import attaches to an existing parent in the same
+  template. If historical rows share that CKey, it uses the lowest matching row ID.
+- [x] **IMP-SDC-CSV-03** Two versions of the same template can share question and parent CKeys,
+  with separate item rows and within-version parent links. This follows the NAACCR forms
+  generator's versioned form IDs and item-number-based question IDs.
+  [Form builder](https://github.com/IHE-SDC-WG/NAACCR-SDC-Forms/blob/b118e7505685f9fe13ed1f342893cef44a7497bf/src/NaaccrSdc.Core/NaaccrFormBuilder.cs#L43-L97)
+- [x] **IMP-SDC-CSV-04** A child seen before its parent, in the same file or an earlier
+  import, is linked once the parent has a row. No item rows are added and existing parent
+  links are left alone. Item lookups use an index on `(template_sdc_id, template_item_sdcid)`.
 
 ### 1.4 NAACCR XML — *(roadmap-blocked: importer not implemented)*
 
@@ -561,6 +668,14 @@ edit; Athena import and concept resolution are covered by `src/python/tests/test
 
 ### 5.1 NAACCR dictionary
 
+The SQL Server job runs `test_sqlserver_dictionary_build_and_rebuild` against two isolated
+databases. The fresh case checks the current manifest from empty. The upgrade case first runs
+the build at `8174614` and seeds a dictionary version, item, allowed code, staging rows, and a
+linked NAACCR value. Both cases verify exact lowercase names, repeat-build ledger skips,
+working concept-map views, a trusted and nullable `dd_version_id` foreign key that rejects
+unknown versions, and round-trip storage for long MSH-21 values. The upgrade case also compares
+dictionary table object IDs and the seeded data and row IDs across the migration.
+
 Fixtures: `sample_data/test-fixtures/naaccr-dict/` and `sample_data/test-fixtures/ssdi/`; live
 count anchor: `expectations/naaccr-25.json`.
 
@@ -738,9 +853,9 @@ The notebook execution checks arrive with the recreated notebooks (#160).
    (done).
 2. **CLEAN-01** alongside, so new tests are written against `sample_data/` from day one.
 3. Phase 5 CSV-export checks `CSV-01..06` (#95) (done).
-4. **Phase 6 in child order** (#96): 6.1 `DOC-01/02` (#157, done); 6.2 the MSH-21 and
-   SQL Server `naaccr` checks (#158); 6.3 the vendored-DDL pins (#159); 6.4 the notebook
-   execution checks (#160).
+4. **Phase 6 in child order** (#96) starts with 6.1 `DOC-01/02` (#157, done). Phase 6.2 covers
+   advisory HL7 intake, template CSV re-import, and SQL Server dictionary migration (#158).
+   Phase 6.3 covers vendored-DDL pins (#159), followed by notebook execution checks in 6.4 (#160).
 5. Remaining SDC XML content tests (`IMP-SDC-06`).
 6. Roadmap-blocked items as their roadmap work lands: `IMP-FHIR-*`, `NAACCR-02`, and
    `EXP-01..04` with FHIR intake and export, `IMP-NXML-*`, `IMP-CCDA-01` and `NAACCR-04` with

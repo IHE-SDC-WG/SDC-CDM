@@ -48,6 +48,16 @@ IF COL_LENGTH('naaccr.naaccr_value', 'inbound_envelope_id') IS NULL
 GO
 
 IF NOT EXISTS (
+    SELECT 1 FROM sys.foreign_keys
+    WHERE parent_object_id = OBJECT_ID(N'naaccr.naaccr_value')
+      AND name = N'FK_naaccr_value_dd_version'
+)
+    ALTER TABLE naaccr.naaccr_value WITH CHECK
+        ADD CONSTRAINT FK_naaccr_value_dd_version FOREIGN KEY (dd_version_id)
+        REFERENCES naaccr.data_dictionary_version(dd_version_id);
+GO
+
+IF NOT EXISTS (
     SELECT 1 FROM sys.indexes
     WHERE object_id = OBJECT_ID('naaccr.naaccr_value') AND name = 'IX_naaccr_value_inbound_envelope'
 )

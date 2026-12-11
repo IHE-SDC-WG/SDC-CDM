@@ -352,14 +352,31 @@ public sealed class SdcSqliteStore : ISdcCdm, IDisposable
         return rows;
     }
 
-    public long? FindTemplateItem(string template_item_sdcid)
+    public long? FindTemplateItem(long templateSdcId, string templateItemSdcid)
     {
         using var cmd = connection.CreateCommand();
         cmd.CommandText =
-            "SELECT template_item_id FROM sdc.template_item WHERE template_item_sdcid = @sdcid";
-        cmd.Parameters.AddWithValue("@sdcid", template_item_sdcid);
+            @"SELECT template_item_id
+              FROM sdc.template_item
+              WHERE template_sdc_id = @templateSdcId AND template_item_sdcid = @templateItemSdcid
+              ORDER BY template_item_id
+              LIMIT 1";
+        cmd.Parameters.AddWithValue("@templateSdcId", templateSdcId);
+        cmd.Parameters.AddWithValue("@templateItemSdcid", templateItemSdcid);
         object? result = cmd.ExecuteScalar();
         return result is null ? null : Convert.ToInt64(result);
+    }
+
+    public void SetTemplateItemParentIfMissing(long templateItemId, long parentTemplateItemId)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText =
+            @"UPDATE sdc.template_item
+              SET parent_template_item_id = @parentTemplateItemId
+              WHERE template_item_id = @templateItemId AND parent_template_item_id IS NULL";
+        cmd.Parameters.AddWithValue("@templateItemId", templateItemId);
+        cmd.Parameters.AddWithValue("@parentTemplateItemId", parentTemplateItemId);
+        cmd.ExecuteNonQuery();
     }
 
     public ISdcCdm.TemplateItem? WriteTemplateItem(in ISdcCdm.TemplateItemDTO templateItem)

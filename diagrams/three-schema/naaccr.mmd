@@ -8,7 +8,7 @@ erDiagram
 
   %% Version dimension: every dictionary row is scoped to an (algorithm, version)
   %% generation, so multiple SEER staging versions coexist.
-  DATA_DICTIONARY_VERSION {
+  data_dictionary_version {
     INTEGER dd_version_id PK
     TEXT algorithm UK
     TEXT version UK
@@ -20,7 +20,7 @@ erDiagram
     TEXT loaded_at
   }
 
-  NAACCR_ITEM {
+  naaccr_item {
     INTEGER dd_version_id PK
     INTEGER item_num PK
     TEXT name
@@ -36,14 +36,14 @@ erDiagram
     TEXT parent_xml_element
   }
 
-  STAGING_SCHEMA {
+  staging_schema {
     INTEGER dd_version_id PK
     TEXT schema_id_number PK
     TEXT schema_id
     TEXT schema_name
   }
 
-  SCHEMA_SELECTION_RULE {
+  schema_selection_rule {
     INTEGER schema_selection_rule_id PK
     INTEGER dd_version_id FK
     TEXT schema_id_number FK
@@ -56,7 +56,7 @@ erDiagram
     TEXT year_dx
   }
 
-  SCHEMA_ITEM {
+  schema_item {
     INTEGER dd_version_id PK
     TEXT schema_id_number PK
     INTEGER item_num PK
@@ -70,7 +70,7 @@ erDiagram
     TEXT coding_guidelines
   }
 
-  SCHEMA_ITEM_CODE {
+  schema_item_code {
     INTEGER dd_version_id PK
     TEXT schema_id_number PK
     INTEGER item_num PK
@@ -78,7 +78,7 @@ erDiagram
     TEXT description
   }
 
-  SCHEMA_ITEM_REQUIREMENT {
+  schema_item_requirement {
     INTEGER schema_item_requirement_id PK
     INTEGER dd_version_id FK
     TEXT schema_id_number FK
@@ -87,14 +87,14 @@ erDiagram
     INTEGER is_required
   }
 
-  REGISTRY {
+  registry {
     INTEGER id PK
     TEXT code UK
     TEXT name
   }
 
   %% SEER staging lookup-table catalog: the value-validation / staging building blocks.
-  STAGING_TABLE {
+  staging_table {
     INTEGER dd_version_id PK
     TEXT table_key PK
     TEXT name
@@ -105,7 +105,7 @@ erDiagram
     TEXT coding_guidelines
   }
 
-  STAGING_TABLE_COLUMN {
+  staging_table_column {
     INTEGER dd_version_id PK
     TEXT table_key PK
     INTEGER col_index PK
@@ -115,14 +115,14 @@ erDiagram
     TEXT col_source
   }
 
-  STAGING_TABLE_ROW {
+  staging_table_row {
     INTEGER dd_version_id PK
     TEXT table_key PK
     INTEGER row_index PK
     TEXT cells
   }
 
-  SCHEMA_INVOLVED_TABLE {
+  schema_involved_table {
     INTEGER dd_version_id PK
     TEXT schema_id_number PK
     TEXT table_key PK
@@ -130,7 +130,7 @@ erDiagram
 
   %% Concept maps are deliberately version-independent: a NAACCR item / value code maps
   %% to the same OMOP concept across dictionary versions, so they are keyed on item_num /
-  %% (item_num, code) alone and reference NAACCR_ITEM logically -- no composite FK. This
+  %% (item_num, code) alone and reference naaccr_item logically -- no composite FK. This
   %% matches how the ETL bridge joins them.
   NAACCR_CONCEPT_MAP {
     INTEGER item_num PK
@@ -215,28 +215,28 @@ erDiagram
   }
 
   %% Relationships
-  DATA_DICTIONARY_VERSION ||--o{ NAACCR_ITEM : "dd_version_id"
-  DATA_DICTIONARY_VERSION ||--o{ STAGING_SCHEMA : "dd_version_id"
-  DATA_DICTIONARY_VERSION ||--o{ STAGING_TABLE : "dd_version_id"
-  DATA_DICTIONARY_VERSION ||--o{ NAACCR_VALUE : "dd_version_id (nullable stamp)"
+  data_dictionary_version ||--o{ naaccr_item : "dd_version_id"
+  data_dictionary_version ||--o{ staging_schema : "dd_version_id"
+  data_dictionary_version ||--o{ staging_table : "dd_version_id"
+  data_dictionary_version o|--o{ NAACCR_VALUE : "dd_version_id (nullable FK)"
 
-  STAGING_SCHEMA ||--o{ SCHEMA_SELECTION_RULE : "dd_version_id, schema_id_number"
-  STAGING_SCHEMA ||--o{ SCHEMA_ITEM : "dd_version_id, schema_id_number"
-  STAGING_SCHEMA ||--o{ SCHEMA_INVOLVED_TABLE : "dd_version_id, schema_id_number"
+  staging_schema ||--o{ schema_selection_rule : "dd_version_id, schema_id_number"
+  staging_schema ||--o{ schema_item : "dd_version_id, schema_id_number"
+  staging_schema ||--o{ schema_involved_table : "dd_version_id, schema_id_number"
 
-  NAACCR_ITEM ||--o{ SCHEMA_ITEM : "dd_version_id, item_num"
-  SCHEMA_ITEM ||--o{ SCHEMA_ITEM_CODE : "value set"
-  SCHEMA_ITEM ||--o{ SCHEMA_ITEM_REQUIREMENT : "per-registry requirement"
-  REGISTRY ||--o{ SCHEMA_ITEM_REQUIREMENT : "registry_id"
+  naaccr_item ||--o{ schema_item : "dd_version_id, item_num"
+  schema_item ||--o{ schema_item_code : "value set"
+  schema_item ||--o{ schema_item_requirement : "per-registry requirement"
+  registry ||--o{ schema_item_requirement : "registry_id"
 
-  STAGING_TABLE ||--o{ STAGING_TABLE_COLUMN : "dd_version_id, table_key"
-  STAGING_TABLE ||--o{ STAGING_TABLE_ROW : "dd_version_id, table_key"
-  STAGING_TABLE ||--o{ SCHEMA_INVOLVED_TABLE : "dd_version_id, table_key"
+  staging_table ||--o{ staging_table_column : "dd_version_id, table_key"
+  staging_table ||--o{ staging_table_row : "dd_version_id, table_key"
+  staging_table ||--o{ schema_involved_table : "dd_version_id, table_key"
 
-  NAACCR_ITEM ||..o| NAACCR_CONCEPT_MAP : "item_num (version-independent)"
-  NAACCR_ITEM ||..o{ NAACCR_VALUE_CONCEPT_MAP : "item_num (version-independent)"
-  NAACCR_ITEM ||..o{ NAACCR_VALUE : "verified item_num only"
-  STAGING_SCHEMA ||..o{ NAACCR_VALUE : "schema_id_number (no FK)"
+  naaccr_item ||..o| NAACCR_CONCEPT_MAP : "item_num (version-independent)"
+  naaccr_item ||..o{ NAACCR_VALUE_CONCEPT_MAP : "item_num (version-independent)"
+  naaccr_item ||..o{ NAACCR_VALUE : "verified item_num only"
+  staging_schema ||..o{ NAACCR_VALUE : "schema_id_number (no FK)"
   SDC_REPORT ||..o{ NAACCR_VALUE : "sdc_report_id (cross-schema, no FK)"
   NAACCR_VALUE ||--o| VALUE_EVENT : "naaccr_value_id (bridged values only)"
   REPORT_GROUP ||--o{ REPORT_VERSION : "report_group_id"

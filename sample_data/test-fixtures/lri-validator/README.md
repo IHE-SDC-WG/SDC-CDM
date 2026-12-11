@@ -1,0 +1,1 @@
+These synthetic fixtures come from [LRI-Validator at `6edab843`](https://github.com/IHE-SDC-WG/LRI-Validator/tree/6edab843f24ceb5ca15e6b58b15010c77507b509/tests/fixtures). The files retain the upstream content. Intake tests derive the other cases by changing specific fields in the valid CAP eCP example.

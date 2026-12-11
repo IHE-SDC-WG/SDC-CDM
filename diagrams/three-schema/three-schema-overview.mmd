@@ -41,13 +41,13 @@ erDiagram
     TEXT file_sha256
   }
 
-  NAACCR_DATA_DICTIONARY_VERSION {
+  naaccr_data_dictionary_version {
     INTEGER dd_version_id PK
     TEXT algorithm
     TEXT version
   }
 
-  NAACCR_ITEM {
+  naaccr_item {
     INTEGER dd_version_id PK
     INTEGER item_num PK
     TEXT name
@@ -120,10 +120,10 @@ erDiagram
   INTAKE_INBOUND_MESSAGE o|--o{ INTAKE_PATIENT : "first_seen_inbound_message_id"
   ETL_RUN o|--o{ ETL_SCHEMA_MIGRATION : "last_run_id"
 
-  NAACCR_DATA_DICTIONARY_VERSION ||--o{ NAACCR_ITEM : "dd_version_id"
-  NAACCR_DATA_DICTIONARY_VERSION ||--o{ NAACCR_VALUE : "dd_version_id (stamp)"
-  NAACCR_ITEM ||..o| NAACCR_CONCEPT_MAP : "item_num (version-independent)"
-  NAACCR_ITEM ||..o{ NAACCR_VALUE : "verified item_num only"
+  naaccr_data_dictionary_version ||--o{ naaccr_item : "dd_version_id"
+  naaccr_data_dictionary_version o|--o{ NAACCR_VALUE : "dd_version_id (stamp)"
+  naaccr_item ||..o| NAACCR_CONCEPT_MAP : "item_num (version-independent)"
+  naaccr_item ||..o{ NAACCR_VALUE : "verified item_num only"
 
   SDC_TEMPLATE_SDC ||--o{ SDC_TEMPLATE_INSTANCE : "template_sdc_id"
   SDC_TEMPLATE_INSTANCE ||--o{ SDC_FORM_ANSWER : "path B: SDC XML answers"

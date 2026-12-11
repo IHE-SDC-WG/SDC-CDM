@@ -84,7 +84,9 @@ public interface ISdcCdm
 
     TemplateItem? WriteTemplateItem(in TemplateItemDTO templateItem);
 
-    long? FindTemplateItem(string template_item_sdcid);
+    long? FindTemplateItem(long templateSdcId, string templateItemSdcid);
+
+    void SetTemplateItemParentIfMissing(long templateItemId, long parentTemplateItemId);
 
     TemplateInstanceRecord? GetTemplateInstanceRecord(long templateInstanceClassPk);
 

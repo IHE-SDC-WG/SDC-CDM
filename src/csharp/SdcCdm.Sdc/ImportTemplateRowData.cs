@@ -42,10 +42,10 @@ public static class TemplateRowDataImporter
         using var csv = new CsvReader(reader, config);
         var records = csv.GetRecords<TemplateRowData>().ToList();
 
-        var ckeyToRowIdMap = new Dictionary<string, long>();
-
-        // Print one record for debugging
-        Console.WriteLine(records[0]);
+        var ckeyToRowIdMap = new Dictionary<(long TemplateId, string CKey), long>();
+        // Items whose parent may be absent in the database: reused rows, and new
+        // rows that precede their parent in the file. Linked once every item has an ID.
+        var unlinked = new List<(long ItemId, (long TemplateId, string CKey) ParentKey)>();
 
         // Loop through each record
         string lastSdcId = string.Empty;
@@ -97,15 +97,35 @@ public static class TemplateRowDataImporter
                 templatesCreated += 1;
             }
 
-            long? parentTemplateItemId = null;
-            if (ckeyToRowIdMap.TryGetValue(record.ParentCkey, out long value))
+            lastSdcId = sdcId;
+            lastSdcPk = templateSdcPk;
+            long templateId = templateSdcPk.Value;
+            var itemKey = (templateId, record.ItemCkey);
+            var parentKey = (templateId, record.ParentCkey);
+            bool hasParent = !string.IsNullOrEmpty(record.ParentCkey);
+            if (ckeyToRowIdMap.ContainsKey(itemKey))
             {
-                parentTemplateItemId = value;
+                continue;
+            }
+            if (sdcCdm.FindTemplateItem(templateId, record.ItemCkey) is long existingId)
+            {
+                ckeyToRowIdMap[itemKey] = existingId;
+                if (hasParent)
+                    unlinked.Add((existingId, parentKey));
+                continue;
+            }
+
+            long? parentTemplateItemId = null;
+            if (hasParent)
+            {
+                parentTemplateItemId = ckeyToRowIdMap.TryGetValue(parentKey, out long parentId)
+                    ? parentId
+                    : sdcCdm.FindTemplateItem(templateId, record.ParentCkey);
             }
             var templateItem = sdcCdm.WriteTemplateItem(
                 new()
                 {
-                    TemplateSdcId = templateSdcPk.Value,
+                    TemplateSdcId = templateId,
                     ParentTemplateItemId = parentTemplateItemId,
                     TemplateItemSdcid = record.ItemCkey,
                     Type = record.ItemType,
@@ -119,10 +139,15 @@ public static class TemplateRowDataImporter
             if (!templateItem.HasValue)
                 throw new Exception($"Could not create template item record for {record.ItemCkey}");
 
-            if (!ckeyToRowIdMap.ContainsKey(record.ItemCkey))
-            {
-                ckeyToRowIdMap[record.ItemCkey] = templateItem.Value.TemplateItemId;
-            }
+            ckeyToRowIdMap[itemKey] = templateItem.Value.TemplateItemId;
+            if (hasParent && !parentTemplateItemId.HasValue)
+                unlinked.Add((templateItem.Value.TemplateItemId, parentKey));
+        }
+
+        foreach (var (itemId, parentKey) in unlinked)
+        {
+            if (ckeyToRowIdMap.TryGetValue(parentKey, out long parentId) && parentId != itemId)
+                sdcCdm.SetTemplateItemParentIfMissing(itemId, parentId);
         }
     }
 }
