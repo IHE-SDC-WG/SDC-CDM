@@ -34,10 +34,12 @@ def decide_migration(
         return MigrationDecision.APPLY
     if record.file_sha256 == file_sha256:
         return MigrationDecision.SKIP
-    if accept_changed_hashes:
-        return MigrationDecision.ACCEPT_HASH
+    # Re-applicable files always re-run; --accept-changed-hashes only covers
+    # immutable ones (the vendored OMOP DDL), so it cannot skip a migration.
     if reapply_on_change:
         return MigrationDecision.REAPPLY
+    if accept_changed_hashes:
+        return MigrationDecision.ACCEPT_HASH
     raise MigrationHashMismatch(
         f"applied migration changed: {record.migration_path} "
         f"(ledger {record.file_sha256}, file {file_sha256}); "

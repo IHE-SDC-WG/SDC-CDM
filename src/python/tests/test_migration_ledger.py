@@ -48,3 +48,13 @@ def test_changed_hash_can_be_accepted_without_reapply() -> None:
         reapply_on_change=False,
         accept_changed_hashes=True,
     ) is MigrationDecision.ACCEPT_HASH
+
+
+def test_changed_reapplicable_migration_reruns_even_when_hashes_are_accepted() -> None:
+    """--accept-changed-hashes covers immutable files only; it never skips a re-run."""
+    assert decide_migration(
+        RECORD,
+        "b" * 64,
+        reapply_on_change=True,
+        accept_changed_hashes=True,
+    ) is MigrationDecision.REAPPLY

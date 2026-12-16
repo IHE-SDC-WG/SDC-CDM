@@ -155,7 +155,7 @@ hardcoded concept IDs, and the PostgreSQL dialect with its container wiring.
 | `intake` | **New.** Raw inbound bytes + the canonical envelope + parse diagnostics. Holds PHI; isolated so it can carry its own access control and is structurally excluded from exports. |
 | `naaccr` | NAACCR dictionary (versioned) + captured values + concept maps. Unchanged in shape. |
 | `sdc` | SDC form structure and SDC-XML answers + the eCP report header. Unchanged. |
-| `omop` | Vanilla OHDSI CDM 5.4, re-vendored from upstream with the commit recorded. Never modified. |
+| `omop` | Vanilla OHDSI CDM 5.4, re-vendored from upstream with the commit recorded. Never hand-edited; a recorded render step adds only identity and inline keys. |
 | `etl` | **New.** Resolved concept constants, run log, applied-migration ledger. No clinical data. |
 
 ### The envelope contract
@@ -391,7 +391,7 @@ implementation.
 
 #### PostgreSQL is removed
 
-Only `database/schemas/omop/ddl/postgresql/*` is vendored from OHDSI; the `naaccr` and `sdc`
+Only the OMOP CDM PostgreSQL files are vendored from OHDSI; the `naaccr` and `sdc`
 PostgreSQL DDL are hand-maintained in this repo and are a third dialect to keep in sync. The dialect
 is dropped rather than kept "schema only", which would have left it absent from `manifest.json`,
 without a CI job, and without DDL for the new `intake` and `etl` schemas.
@@ -400,7 +400,8 @@ without a CI job, and without DDL for the new `intake` and `etl` schemas.
   Postgres-only container wiring (`database/Dockerfile`, `docker-compose.yml`, `.env.example`).
   SQLite is the local dev story; the SQL Server CI service container covers the rest.
 - **Keep** the OHDSI PostgreSQL CDM files in the vendored drop, omitted from `manifest.json`.
-  `VENDORED.md` records that they are present but unapplied.
+  `VENDORED.md` records that they are present but unapplied. Since #159 they are pristine upstream
+  copies under `database/schemas/omop/upstream/postgresql/`.
 - **Correct the docs that promise it**: `README.md:18` and `:46`; `TEST_PLAN.md:20`, `:187`, `:250`.
 
 Re-adding PostgreSQL is roadmap, starting from the SQLite DDL plus the vendored CDM.
@@ -433,9 +434,10 @@ database/
   manifest.json                           canonical file order, read by the Python driver;
                                           Phase 4 adds ordered "bridge" and "validate" entries
   schemas/{intake,naaccr,sdc,omop,etl}/ddl/{sqlite,sqlserver}/
-  schemas/omop/VENDORED.md                upstream OHDSI commit + re-vendor procedure;
-                                          records that the vendored PostgreSQL CDM files
-                                          are present but omitted from manifest.json
+  schemas/omop/VENDORED.md                upstream OHDSI commit, checksums, render rules,
+                                          and re-vendor procedure
+  schemas/omop/upstream/                  pristine OHDSI files (incl. the PostgreSQL
+                                          reference), outside manifest.json
   etl/{sqlite,sqlserver}/1_person_and_period.sql      (Phase 4.1)
                          2_note.sql                   (Phase 4.2)
                          3_measurement_observation.sql (Phase 4.3)
@@ -988,7 +990,7 @@ These are cheap now and expensive later. The descriptions record the pre-rebuild
 have since landed: OBX classification by identifier, ledger-based build idempotency, the
 `response_string` rename, the `SdcImporterTests.cs` split, the `ImportCsv.cs` deletion,
 `FindTemplateItem`, and CI. MSH-21 is stored as `message_profile` but is not yet validated. The
-SQL Server `naaccr_value.dd_version_id` FK and OMOP re-vendoring remain open.
+SQL Server `naaccr_value.dd_version_id` FK remains open; OMOP re-vendoring landed in #159.
 
 - **OBX classification by identifier, not position.** `ImportNaaccrVolV.cs:440` starts the clinical
   loop at `i = 3`, hard-assuming the first three OBX segments are metadata. Classify each OBX by
@@ -1031,7 +1033,8 @@ SQL Server `naaccr_value.dd_version_id` FK and OMOP re-vendoring remain open.
 - **Implement `FindTemplateItem`** (`SdcCdmInSqlite.cs:647-650` throws `NotImplementedException`),
   so `ImportTemplateRowData` can dedupe across runs.
 - **Re-vendor the OMOP DDL** from upstream OHDSI and record the commit in `VENDORED.md`. Drops the
-  stale `"5.4-SDC"` header comments without hand-editing vendored files.
+  stale SDC-suffixed version header comments without hand-editing vendored files. *Done in #159:*
+  pinned to `v5.4.2`; the executable files are a tested render of the pristine upstream files.
 - **CI** (`.github/workflows/`): `pytest`, a full SQLite pipeline run, the golden-envelope
   regression gate, the concept-map coverage assertion, and `dotnet test` for the SDC XML importer.
   `TEST_PLAN.md` CLEAN-03 has been open the whole time.
@@ -1055,6 +1058,8 @@ matching changes; the three CI jobs are green on pull requests and pushes to `ma
 run requires .NET and no `dotnet test` requires Python**; the end-to-end no-double-count test is
 tracked; `test_no_postgres.py` verifies that removed-dialect text occurs only in the four vendored
 OHDSI files, `VENDORED.md`, this plan, and the manifest entries that declare those files excluded.
+(Since #159 the four files sit under `database/schemas/omop/upstream/`, outside the manifest, so
+there are no such entries.)
 
 **Phase 1 — vocabulary and constants. Complete (#91).** Athena loader promoted out of `tools/`;
 `etl.concept_constant` resolver; SEER dictionary loader for **both** dialects.

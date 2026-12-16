@@ -3,7 +3,7 @@
 --Each constraint has been applied to the 1_OMOPCDM_sqlite_*_ddl.sql file.
 --------------------------------------------------------------------------------
 
--- --sqlite CDM Primary Key Constraints for OMOP Common Data Model 5.4-SDC
+-- --sqlite CDM Primary Key Constraints for OMOP Common Data Model 5.4
 -- ALTER TABLE omop.person ADD CONSTRAINT xpk_person PRIMARY KEY (person_id);
 -- ALTER TABLE omop.observation_period ADD CONSTRAINT xpk_observation_period PRIMARY KEY (observation_period_id);
 -- ALTER TABLE omop.visit_occurrence ADD CONSTRAINT xpk_visit_occurrence PRIMARY KEY (visit_occurrence_id);

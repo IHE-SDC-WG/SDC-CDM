@@ -1,10 +1,6 @@
-IF NOT EXISTS (SELECT 1 FROM sys.schemas WHERE name = 'omop') EXEC('CREATE SCHEMA omop');
-GO
-
 --sql server CDM DDL Specification for OMOP Common Data Model 5.4
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.PERSON (
+CREATE TABLE omop.person (
 			person_id integer NOT NULL,
 			gender_concept_id integer NOT NULL,
 			year_of_birth integer NOT NULL,
@@ -23,17 +19,15 @@ CREATE TABLE omop.PERSON (
 			race_source_concept_id integer NULL,
 			ethnicity_source_value varchar(50) NULL,
 			ethnicity_source_concept_id integer NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.OBSERVATION_PERIOD (
+CREATE TABLE omop.observation_period (
 			observation_period_id integer IDENTITY(1,1) NOT NULL,
 			person_id integer NOT NULL,
 			observation_period_start_date date NOT NULL,
 			observation_period_end_date date NOT NULL,
 			period_type_concept_id integer NOT NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.VISIT_OCCURRENCE (
+CREATE TABLE omop.visit_occurrence (
 			visit_occurrence_id integer NOT NULL,
 			person_id integer NOT NULL,
 			visit_concept_id integer NOT NULL,
@@ -51,9 +45,8 @@ CREATE TABLE omop.VISIT_OCCURRENCE (
 			discharged_to_concept_id integer NULL,
 			discharged_to_source_value varchar(50) NULL,
 			preceding_visit_occurrence_id integer NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.VISIT_DETAIL (
+CREATE TABLE omop.visit_detail (
 			visit_detail_id integer NOT NULL,
 			person_id integer NOT NULL,
 			visit_detail_concept_id integer NOT NULL,
@@ -73,9 +66,8 @@ CREATE TABLE omop.VISIT_DETAIL (
 			preceding_visit_detail_id integer NULL,
 			parent_visit_detail_id integer NULL,
 			visit_occurrence_id integer NOT NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.CONDITION_OCCURRENCE (
+CREATE TABLE omop.condition_occurrence (
 			condition_occurrence_id integer IDENTITY(1,1) NOT NULL,
 			person_id integer NOT NULL,
 			condition_concept_id integer NOT NULL,
@@ -92,9 +84,8 @@ CREATE TABLE omop.CONDITION_OCCURRENCE (
 			condition_source_value varchar(50) NULL,
 			condition_source_concept_id integer NULL,
 			condition_status_source_value varchar(50) NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.DRUG_EXPOSURE (
+CREATE TABLE omop.drug_exposure (
 			drug_exposure_id integer NOT NULL,
 			person_id integer NOT NULL,
 			drug_concept_id integer NOT NULL,
@@ -118,9 +109,8 @@ CREATE TABLE omop.DRUG_EXPOSURE (
 			drug_source_concept_id integer NULL,
 			route_source_value varchar(50) NULL,
 			dose_unit_source_value varchar(50) NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.PROCEDURE_OCCURRENCE (
+CREATE TABLE omop.procedure_occurrence (
 			procedure_occurrence_id integer NOT NULL,
 			person_id integer NOT NULL,
 			procedure_concept_id integer NOT NULL,
@@ -137,9 +127,8 @@ CREATE TABLE omop.PROCEDURE_OCCURRENCE (
 			procedure_source_value varchar(50) NULL,
 			procedure_source_concept_id integer NULL,
 			modifier_source_value varchar(50) NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.DEVICE_EXPOSURE (
+CREATE TABLE omop.device_exposure (
 			device_exposure_id integer NOT NULL,
 			person_id integer NOT NULL,
 			device_concept_id integer NOT NULL,
@@ -159,9 +148,8 @@ CREATE TABLE omop.DEVICE_EXPOSURE (
 			unit_concept_id integer NULL,
 			unit_source_value varchar(50) NULL,
 			unit_source_concept_id integer NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.MEASUREMENT (
+CREATE TABLE omop.measurement (
 			measurement_id integer IDENTITY(1,1) NOT NULL,
 			person_id integer NOT NULL,
 			measurement_concept_id integer NOT NULL,
@@ -183,11 +171,10 @@ CREATE TABLE omop.MEASUREMENT (
 			unit_source_value varchar(50) NULL,
 			unit_source_concept_id integer NULL,
 			value_source_value varchar(50) NULL,
-			measurement_event_id bigint NULL,
+			measurement_event_id integer NULL,
 			meas_event_field_concept_id integer NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.OBSERVATION (
+CREATE TABLE omop.observation (
 			observation_id integer IDENTITY(1,1) NOT NULL,
 			person_id integer NOT NULL,
 			observation_concept_id integer NOT NULL,
@@ -207,11 +194,10 @@ CREATE TABLE omop.OBSERVATION (
 			unit_source_value varchar(50) NULL,
 			qualifier_source_value varchar(50) NULL,
 			value_source_value varchar(50) NULL,
-			observation_event_id bigint NULL,
+			observation_event_id integer NULL,
 			obs_event_field_concept_id integer NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.DEATH (
+CREATE TABLE omop.death (
 			person_id integer NOT NULL,
 			death_date date NOT NULL,
 			death_datetime datetime NULL,
@@ -219,9 +205,8 @@ CREATE TABLE omop.DEATH (
 			cause_concept_id integer NULL,
 			cause_source_value varchar(50) NULL,
 			cause_source_concept_id integer NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.NOTE (
+CREATE TABLE omop.note (
 			note_id integer IDENTITY(1,1) NOT NULL,
 			person_id integer NOT NULL,
 			note_date date NOT NULL,
@@ -236,11 +221,10 @@ CREATE TABLE omop.NOTE (
 			visit_occurrence_id integer NULL,
 			visit_detail_id integer NULL,
 			note_source_value varchar(50) NULL,
-			note_event_id bigint NULL,
+			note_event_id integer NULL,
 			note_event_field_concept_id integer NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.NOTE_NLP (
+CREATE TABLE omop.note_nlp (
 			note_nlp_id integer NOT NULL,
 			note_id integer NOT NULL,
 			section_concept_id integer NULL,
@@ -255,9 +239,8 @@ CREATE TABLE omop.NOTE_NLP (
 			term_exists varchar(1) NULL,
 			term_temporal varchar(50) NULL,
 			term_modifiers varchar(2000) NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.SPECIMEN (
+CREATE TABLE omop.specimen (
 			specimen_id integer NOT NULL,
 			person_id integer NOT NULL,
 			specimen_concept_id integer NOT NULL,
@@ -273,17 +256,15 @@ CREATE TABLE omop.SPECIMEN (
 			unit_source_value varchar(50) NULL,
 			anatomic_site_source_value varchar(50) NULL,
 			disease_status_source_value varchar(50) NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.FACT_RELATIONSHIP (
+CREATE TABLE omop.fact_relationship (
 			domain_concept_id_1 integer NOT NULL,
 			fact_id_1 integer NOT NULL,
 			domain_concept_id_2 integer NOT NULL,
 			fact_id_2 integer NOT NULL,
 			relationship_concept_id integer NOT NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.LOCATION (
+CREATE TABLE omop.location (
 			location_id integer NOT NULL,
 			address_1 varchar(50) NULL,
 			address_2 varchar(50) NULL,
@@ -296,18 +277,16 @@ CREATE TABLE omop.LOCATION (
 			country_source_value varchar(80) NULL,
 			latitude float NULL,
 			longitude float NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.CARE_SITE (
+CREATE TABLE omop.care_site (
 			care_site_id integer NOT NULL,
 			care_site_name varchar(255) NULL,
 			place_of_service_concept_id integer NULL,
 			location_id integer NULL,
 			care_site_source_value varchar(50) NULL,
 			place_of_service_source_value varchar(50) NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.PROVIDER (
+CREATE TABLE omop.provider (
 			provider_id integer NOT NULL,
 			provider_name varchar(255) NULL,
 			npi varchar(20) NULL,
@@ -321,9 +300,8 @@ CREATE TABLE omop.PROVIDER (
 			specialty_source_concept_id integer NULL,
 			gender_source_value varchar(50) NULL,
 			gender_source_concept_id integer NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.PAYER_PLAN_PERIOD (
+CREATE TABLE omop.payer_plan_period (
 			payer_plan_period_id integer NOT NULL,
 			person_id integer NOT NULL,
 			payer_plan_period_start_date date NOT NULL,
@@ -341,9 +319,8 @@ CREATE TABLE omop.PAYER_PLAN_PERIOD (
 			stop_reason_concept_id integer NULL,
 			stop_reason_source_value varchar(50) NULL,
 			stop_reason_source_concept_id integer NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.COST (
+CREATE TABLE omop.cost (
 			cost_id integer NOT NULL,
 			cost_event_id integer NOT NULL,
 			cost_domain_id varchar(20) NOT NULL,
@@ -366,60 +343,54 @@ CREATE TABLE omop.COST (
 			revenue_code_source_value varchar(50) NULL,
 			drg_concept_id integer NULL,
 			drg_source_value varchar(3) NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.DRUG_ERA (
+CREATE TABLE omop.drug_era (
 			drug_era_id integer NOT NULL,
 			person_id integer NOT NULL,
 			drug_concept_id integer NOT NULL,
-			drug_era_start_date datetime NOT NULL,
-			drug_era_end_date datetime NOT NULL,
+			drug_era_start_date date NOT NULL,
+			drug_era_end_date date NOT NULL,
 			drug_exposure_count integer NULL,
 			gap_days integer NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.DOSE_ERA (
+CREATE TABLE omop.dose_era (
 			dose_era_id integer NOT NULL,
 			person_id integer NOT NULL,
 			drug_concept_id integer NOT NULL,
 			unit_concept_id integer NOT NULL,
 			dose_value float NOT NULL,
-			dose_era_start_date datetime NOT NULL,
-			dose_era_end_date datetime NOT NULL );
-
+			dose_era_start_date date NOT NULL,
+			dose_era_end_date date NOT NULL );
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.CONDITION_ERA (
+CREATE TABLE omop.condition_era (
 			condition_era_id integer NOT NULL,
 			person_id integer NOT NULL,
 			condition_concept_id integer NOT NULL,
-			condition_era_start_date datetime NOT NULL,
-			condition_era_end_date datetime NOT NULL,
+			condition_era_start_date date NOT NULL,
+			condition_era_end_date date NOT NULL,
 			condition_occurrence_count integer NULL );
-
 --HINT DISTRIBUTE ON KEY (person_id)
-CREATE TABLE omop.EPISODE (
-			episode_id bigint IDENTITY(1,1) NOT NULL,
+CREATE TABLE omop.episode (
+			episode_id integer IDENTITY(1,1) NOT NULL,
 			person_id integer NOT NULL,
 			episode_concept_id integer NOT NULL,
 			episode_start_date date NOT NULL,
 			episode_start_datetime datetime NULL,
 			episode_end_date date NULL,
 			episode_end_datetime datetime NULL,
-			episode_parent_id bigint NULL,
+			episode_parent_id integer NULL,
 			episode_number integer NULL,
 			episode_object_concept_id integer NOT NULL,
 			episode_type_concept_id integer NOT NULL,
 			episode_source_value varchar(50) NULL,
 			episode_source_concept_id integer NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.EPISODE_EVENT (
-			episode_id bigint NOT NULL,
-			event_id bigint NOT NULL,
+CREATE TABLE omop.episode_event (
+			episode_id integer NOT NULL,
+			event_id integer NOT NULL,
 			episode_event_field_concept_id integer NOT NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.METADATA (
+CREATE TABLE omop.metadata (
 			metadata_id integer NOT NULL,
 			metadata_concept_id integer NOT NULL,
 			metadata_type_concept_id integer NOT NULL,
@@ -429,9 +400,8 @@ CREATE TABLE omop.METADATA (
 			value_as_number float NULL,
 			metadata_date date NULL,
 			metadata_datetime datetime NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.CDM_SOURCE (
+CREATE TABLE omop.cdm_source (
 			cdm_source_name varchar(255) NOT NULL,
 			cdm_source_abbreviation varchar(25) NOT NULL,
 			cdm_holder varchar(255) NOT NULL,
@@ -443,9 +413,8 @@ CREATE TABLE omop.CDM_SOURCE (
 			cdm_version varchar(10) NULL,
 			cdm_version_concept_id integer NOT NULL,
 			vocabulary_version varchar(20) NOT NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.CONCEPT (
+CREATE TABLE omop.concept (
 			concept_id integer NOT NULL,
 			concept_name varchar(255) NOT NULL,
 			domain_id varchar(20) NOT NULL,
@@ -456,60 +425,52 @@ CREATE TABLE omop.CONCEPT (
 			valid_start_date date NOT NULL,
 			valid_end_date date NOT NULL,
 			invalid_reason varchar(1) NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.VOCABULARY (
+CREATE TABLE omop.vocabulary (
 			vocabulary_id varchar(20) NOT NULL,
 			vocabulary_name varchar(255) NOT NULL,
 			vocabulary_reference varchar(255) NULL,
 			vocabulary_version varchar(255) NULL,
 			vocabulary_concept_id integer NOT NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.DOMAIN (
+CREATE TABLE omop.domain (
 			domain_id varchar(20) NOT NULL,
 			domain_name varchar(255) NOT NULL,
 			domain_concept_id integer NOT NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.CONCEPT_CLASS (
+CREATE TABLE omop.concept_class (
 			concept_class_id varchar(20) NOT NULL,
 			concept_class_name varchar(255) NOT NULL,
 			concept_class_concept_id integer NOT NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.CONCEPT_RELATIONSHIP (
+CREATE TABLE omop.concept_relationship (
 			concept_id_1 integer NOT NULL,
 			concept_id_2 integer NOT NULL,
 			relationship_id varchar(20) NOT NULL,
 			valid_start_date date NOT NULL,
 			valid_end_date date NOT NULL,
 			invalid_reason varchar(1) NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.RELATIONSHIP (
+CREATE TABLE omop.relationship (
 			relationship_id varchar(20) NOT NULL,
 			relationship_name varchar(255) NOT NULL,
 			is_hierarchical varchar(1) NOT NULL,
 			defines_ancestry varchar(1) NOT NULL,
 			reverse_relationship_id varchar(20) NOT NULL,
 			relationship_concept_id integer NOT NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.CONCEPT_SYNONYM (
+CREATE TABLE omop.concept_synonym (
 			concept_id integer NOT NULL,
 			concept_synonym_name varchar(1000) NOT NULL,
 			language_concept_id integer NOT NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.CONCEPT_ANCESTOR (
+CREATE TABLE omop.concept_ancestor (
 			ancestor_concept_id integer NOT NULL,
 			descendant_concept_id integer NOT NULL,
 			min_levels_of_separation integer NOT NULL,
 			max_levels_of_separation integer NOT NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.SOURCE_TO_CONCEPT_MAP (
+CREATE TABLE omop.source_to_concept_map (
 			source_code varchar(50) NOT NULL,
 			source_concept_id integer NOT NULL,
 			source_vocabulary_id varchar(20) NOT NULL,
@@ -519,9 +480,8 @@ CREATE TABLE omop.SOURCE_TO_CONCEPT_MAP (
 			valid_start_date date NOT NULL,
 			valid_end_date date NOT NULL,
 			invalid_reason varchar(1) NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.DRUG_STRENGTH (
+CREATE TABLE omop.drug_strength (
 			drug_concept_id integer NOT NULL,
 			ingredient_concept_id integer NOT NULL,
 			amount_value float NULL,
@@ -534,16 +494,14 @@ CREATE TABLE omop.DRUG_STRENGTH (
 			valid_start_date date NOT NULL,
 			valid_end_date date NOT NULL,
 			invalid_reason varchar(1) NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.COHORT (
+CREATE TABLE omop.cohort (
 			cohort_definition_id integer NOT NULL,
 			subject_id integer NOT NULL,
 			cohort_start_date date NOT NULL,
 			cohort_end_date date NOT NULL );
-
 --HINT DISTRIBUTE ON RANDOM
-CREATE TABLE omop.COHORT_DEFINITION (
+CREATE TABLE omop.cohort_definition (
 			cohort_definition_id integer NOT NULL,
 			cohort_definition_name varchar(255) NOT NULL,
 			cohort_definition_description varchar(MAX) NULL,

@@ -3,7 +3,7 @@ PRAGMA foreign_keys = ON;
 
 BEGIN TRANSACTION;
 
---sqlite CDM DDL Specification for OMOP Common Data Model 5.4-SDC
+--sqlite CDM DDL Specification for OMOP Common Data Model 5.4
 --HINT DISTRIBUTE ON KEY (person_id)
 CREATE TABLE omop.person (
 			person_id integer NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -177,8 +177,7 @@ CREATE TABLE omop.measurement (
 			unit_source_concept_id integer NULL,
 			value_source_value TEXT NULL,
 			measurement_event_id integer NULL,
-			meas_event_field_concept_id integer NULL
-			);
+			meas_event_field_concept_id integer NULL );
 --HINT DISTRIBUTE ON KEY (person_id)
 CREATE TABLE omop.observation (
 			observation_id integer NOT NULL PRIMARY KEY AUTOINCREMENT,
@@ -515,5 +514,4 @@ CREATE TABLE omop.cohort_definition (
 			cohort_definition_syntax TEXT NULL,
 			subject_concept_id integer NOT NULL REFERENCES concept(concept_id),
 			cohort_initiation_date date NULL );
---HINT DISTRIBUTE ON RANDOM
 COMMIT;
