@@ -1,0 +1,9 @@
+DOMAIN_ID	DOMAIN_NAME	DOMAIN_CONCEPT_ID
+Metadata	Metadata	1
+Type Concept	Type Concept	2
+Gender	Gender	10
+Observation	Observation	13
+Meas Value	Meas Value	14
+Measurement	Measurement	23
+Condition	Condition	24
+Episode	Episode	25

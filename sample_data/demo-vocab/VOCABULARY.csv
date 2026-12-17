@@ -1,0 +1,7 @@
+VOCABULARY_ID	VOCABULARY_NAME	VOCABULARY_REFERENCE	VOCABULARY_VERSION	VOCABULARY_CONCEPT_ID
+None	No vocabulary	Synthetic	test-v1	3
+Type Concept	Type Concept	Synthetic	test-v1	4
+CDM	CDM	Synthetic	test-v1	5
+Gender	Gender	Synthetic	test-v1	11
+NAACCR	NAACCR	Synthetic	test-v1	19
+Episode	Episode	Synthetic	test-v1	26

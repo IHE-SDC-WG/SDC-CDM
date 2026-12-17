@@ -1,62 +1,68 @@
-## try_sdc_cdm_python.ipynb
+# Notebooks
 
-This Python Jupyter Notebook demonstrates how to use the SDC-CDM with Python to create databases, import SDC data, and work with the schema.
+Three thin notebooks that drive the `sdc-cdm` CLI end to end on demo data. They call CLI verbs
+through `sdc_cdm.cli.main` and read results through a read-only `SQLiteBackend`; none of them
+carries import logic of its own. CI executes all three, in order, in the `notebooks` job.
 
-### Requirements
+| Notebook | What it shows |
+|---|---|
+| `01_quickstart.ipynb` | Builds `public/sdc_cdm.db` from nothing: `build` → `vocab load` → `dict load` → `constants resolve` → `maps build` → `intake ingest` → `intake load` → `bridge` → `validate` → `export` (to `out/omop-csv/`). |
+| `02_provenance_walk.ipynb` | Follows one bridged measurement back through `naaccr.value_event`, `naaccr.naaccr_value`, the note and report links, and the envelope to the retained HL7 bytes, marks the source OBX segment, and lists the message's parse diagnostics. |
+| `03_concept_map_coverage.ipynb` | Concept-map coverage by mapping layer and dictionary section, from `maps coverage`, the `naaccr.concept_map_coverage` view, and `validate`'s coverage checks. |
 
-- Python 3.12 (as specified in `.python-version`)
-- Jupyter Notebook or VS Code with Python extension
-- Required Python packages:
-  - `lxml==5.3.0` (automatically installed by the notebook)
-  - Local modules in `python_cdm_utils/` (included in repository)
-- Sample data files in the repository (automatically available with git clone)
+Run them in order: 01 builds the database that 02 and 03 read. Rerunning 01 deletes and rebuilds
+only its own outputs (`public/sdc_cdm*.db` and `out/omop-csv/`).
 
-### Usage
+## Demo data
 
-#### Using VS Code
+The notebooks run offline from a clean checkout:
 
-1. Open VS Code in the notebooks directory
-2. Install the Python extension if not already installed
-3. Open `try_sdc_cdm_python.ipynb`
-4. Select Python 3.12 as the kernel when prompted
-5. Run each cell sequentially using Shift+Enter or the Run button
+- **Vocabulary:** `sample_data/demo-vocab/`, a small synthetic extract in the Athena layout. It is
+  not Athena data.
+- **NAACCR dictionary:** the 12-item test fixture in `sample_data/test-fixtures/naaccr-dict/csv/`,
+  instead of `sdc-cdm dict fetch` (which needs a SEER\*API key).
+- **Messages:** the HL7 files in `sample_data/naaccr_v2/`.
 
-#### Using Jupyter Notebook
+The resulting counts show the shape of each report, not real coverage. For a real build, see the
+command sequence under "Verification" in `docs/REBUILD_PLAN.md`.
+
+## Install
+
+From the repository root, in a Python 3.11+ environment:
 
 ```bash
-# Install Jupyter if not already installed
-pip install jupyter
-
-# Start Jupyter Notebook server
-jupyter notebook
-
-# Open try_sdc_cdm_python.ipynb in the browser interface
+pip install -e ".[notebooks]"
+pip install jupyterlab   # optional, for interactive use
 ```
-## serve_db.py
 
-This script is used to serve the SQLite database in a web browser.
+The install must be editable (`-e`): the CLI finds `database/` and its seed files relative to the
+installed package, and the notebooks' first cell checks that it resolves to this checkout.
 
-### Requirements
+## Run
 
-- Python 3.12
-- `sql-wasm-debug.wasm` and `sql-wasm-debug.js` from https://github.com/sql-js/sql.js under `./public`
-  - Use script `./fetch-sqlite-wasm.sh` to fulfill this requirement
-- The SQLite database files under `./public/`
-  - Use the repository build command to create the current five-schema set
-  - The retained notebook covers only the older clinical-schema subset and is scheduled for
-    replacement in Phase 6
-  - The logical model (see `../database/SCHEMA_ARCHITECTURE.md`) produces a
-    control database `sdc_cdm.db` plus five attached schema files: `etl`,
-    `intake`, `omop`, `naaccr`, and `sdc`
+Interactively, open the notebooks in JupyterLab or VS Code and run all cells.
 
-### Usage
+Headless, the way CI does, from this directory:
+
+```bash
+jupyter execute --timeout=600 01_quickstart.ipynb 02_provenance_walk.ipynb 03_concept_map_coverage.ipynb
+```
+
+Any failing cell, including a failing `validate` check or a broken provenance round trip, makes the
+command exit non-zero. Commit notebooks without outputs; `src/python/tests/test_notebooks.py`
+checks this.
+
+## Browse the database: `serve_db.py`
+
+`serve_db.py` serves `public/` over HTTP with CORS enabled, so
+[Datasette Lite](https://lite.datasette.io/) can open the database files in the browser. Run it
+from this directory after `01_quickstart.ipynb`:
 
 ```bash
 python serve_db.py
 ```
 
-The webpage will be served at http://localhost:8000
-
-On startup the script prints a [Datasette Lite](https://lite.datasette.io/) URL
-that opens all five attached schema files at once for a friendlier GUI. You can
-also enter a SQL query in the text area and click "Run".
+It prints a Datasette Lite URL that opens all five attached schema files (`sdc_cdm.etl.db`,
+`sdc_cdm.intake.db`, `sdc_cdm.omop.db`, `sdc_cdm.naaccr.db`, `sdc_cdm.sdc.db`) at once. The
+logical model behind them is described in `database/SCHEMA_ARCHITECTURE.md`. Stop the server with
+Ctrl+C.

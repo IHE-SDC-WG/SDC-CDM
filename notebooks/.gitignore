@@ -5,4 +5,5 @@ public/managed
 public/*.db
 public/*.db-journal
 
-public/sql-wasm*
+# Export bundle written by 01_quickstart.ipynb
+out/

@@ -850,7 +850,23 @@ time**, so no new golden files are needed for the core checks (SDCOM-03/04).
   `test_removed_dialect_text_is_limited_to_declared_references`,
   `test_only_four_vendored_reference_paths_remain`).
 
-The notebook execution checks arrive with the recreated notebooks (#160).
+- [x] **NB-01** `notebooks/01_quickstart.ipynb` executes top to bottom in the CI `notebooks` job:
+  `build` through `export` on the demo vocabulary and dictionary fixture, with `validate`
+  passing and a non-empty `measurement` export (#160).
+- [x] **NB-02** `notebooks/02_provenance_walk.ipynb` executes in the same job after NB-01. It walks
+  one bridged measurement to its `inbound_message` hop by hop, checks that both provenance
+  queries in `database/SCHEMA_ARCHITECTURE.md` agree with the walk, and asserts that the
+  value's identifier is in an OBX-3 of the retained `raw_blob`, whose SHA-256 matches.
+- [x] **NB-03** `notebooks/03_concept_map_coverage.ipynb` executes in the same job after NB-01:
+  `maps coverage`, the `naaccr.concept_map_coverage` pivot, and `validate`'s coverage rows.
+- [x] **NB-04** `notebooks/` holds no import logic and no committed outputs: the only `.py` file is
+  `serve_db.py`, notebooks import nothing from `sdc_cdm` except `sdc_cdm.cli.main` and
+  `sdc_cdm.db.sqlite_backend`, every code cell has no outputs or execution count, and
+  `notebooks/README.md` names only files that exist
+  (`test_notebooks_hold_no_import_logic`, `test_notebooks_are_committed_without_outputs`,
+  `test_notebooks_readme_names_only_existing_files`).
+- [x] **NB-05** `sample_data/demo-vocab/` matches the bytes `vocab_fixture._write_extract` writes
+  (`test_demo_vocab_matches_fixture_writer`).
 
 ## Cleanup (from issue #82)
 
@@ -875,7 +891,7 @@ The notebook execution checks arrive with the recreated notebooks (#160).
 4. **Phase 6 in child order** (#96) starts with 6.1 `DOC-01/02` (#157, done). Phase 6.2 covers
    advisory HL7 intake, template CSV re-import, and SQL Server dictionary migration (#158).
    Phase 6.3 covers vendored-DDL pins `SCHEMA-06..08` (#159, done), followed by notebook
-   execution checks in 6.4 (#160).
+   execution checks `NB-01..05` in 6.4 (#160, done).
 5. Remaining SDC XML content tests (`IMP-SDC-06`).
 6. Roadmap-blocked items as their roadmap work lands: `IMP-FHIR-*`, `NAACCR-02`, and
    `EXP-01..04` with FHIR intake and export, `IMP-NXML-*`, `IMP-CCDA-01` and `NAACCR-04` with
