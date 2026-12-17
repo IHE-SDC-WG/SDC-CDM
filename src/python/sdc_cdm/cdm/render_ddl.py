@@ -5,10 +5,12 @@ database/schemas/omop/upstream holds byte-identical OHDSI/CommonDataModel files
 are this module's output, committed so the manifest can hash them. The rules
 here are the complete list of local modifications; VENDORED.md documents them.
 
-Every rule raises if it matches a different number of times than expected, so a
-re-vendor that changes upstream's shape fails loudly instead of rendering a
-silently different schema. Run `python -m sdc_cdm.cdm.render_ddl` to rewrite
-the committed files.
+The ddl, primary_keys, and constraints files are parsed strictly, and a rule
+raises when a line or a named column does not match, so a re-vendor that
+changes upstream's shape fails loudly instead of rendering a silently different
+schema. The indices files are substituted, not parsed; test_omop_vendor.py and
+the SQLite build check their output. Run `python -m sdc_cdm.cdm.render_ddl` to
+rewrite the committed files.
 """
 
 from __future__ import annotations

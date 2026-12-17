@@ -46,11 +46,13 @@ not hand-written.
 ## Local modifications (the complete render rules)
 
 Every dialect: `@cdmDatabaseSchema.` becomes `omop.`; output is LF with one trailing newline. The
-renderer raises if the placeholder survives or if any rule below matches a different number of times
-than expected, so a re-vendor that changes upstream's shape fails instead of rendering quietly.
-Parsing is strict: every line of an upstream `ddl` file must be a `CREATE TABLE`, a column, a
-comment, or blank, and every non-comment line of a `primary_keys` or `constraints` file must be one
-statement of the expected shape. A reformatted line raises instead of dropping a key.
+renderer raises if the placeholder survives. The `ddl`, `primary_keys`, and `constraints` files are
+parsed strictly: every line of an upstream `ddl` file must be a `CREATE TABLE`, a column, a comment,
+or blank, and every non-comment line of a `primary_keys` or `constraints` file must be one statement
+of the expected shape. A reformatted line or a missing named column raises, so a re-vendor that
+changes upstream's shape fails instead of dropping a key or rendering quietly. The `indices` files
+are substituted, not parsed: `test_omop_vendor.py` checks every rendered SQL Server index statement,
+and the SQLite build rejects an index the rule did not qualify.
 
 SQL Server:
 
@@ -89,7 +91,8 @@ Until #159 the files had no recorded upstream revision (first committed in the s
 
 - SQL Server was upstream `v5.4.0` plus the identity columns above, `EPISODE.person_id` changed to
   `integer`, the reversed `COHORT_DEFINITION` → `COHORT` foreign key removed, uppercase table names,
-  and a `CREATE SCHEMA` wrapper. `v5.4.2` fixes the first two upstream. Moving to it also changes
+  and a `CREATE SCHEMA` wrapper. Upstream `v5.4.2` already declares `EPISODE.person_id` as `integer`
+  and omits that foreign key, so neither needs a render rule. Moving to it also changes
   `*_event_id` and the episode IDs from `bigint` to `integer`, era dates from `datetime` to `date`,
   and drops the erroneous `fpk_payer_plan_period_payer_plan_period_id` foreign key.
 - SQLite was upstream `v5.4.2` with the adaptation the render rules now perform. The only other
