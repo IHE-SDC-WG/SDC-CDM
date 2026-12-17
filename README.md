@@ -41,8 +41,10 @@ export SDC_CDM_SQLSERVER_CONNECTION_STRING='DRIVER={ODBC Driver 18 for SQL Serve
 python -m sdc_cdm build --dialect sqlserver
 ```
 
-Only SQLite and SQL Server are supported executable dialects. The manifest explicitly declares
-all retained, unexecuted upstream reference files as excluded.
+Only SQLite and SQL Server are supported executable dialects. The OMOP DDL is rendered from a
+pinned OHDSI CommonDataModel release; the pristine upstream files, including the unexecuted
+reference copy for the removed dialect, live under `database/schemas/omop/upstream/`, outside the
+manifest. See [`database/schemas/omop/VENDORED.md`](database/schemas/omop/VENDORED.md).
 
 ## NAACCR dictionary
 

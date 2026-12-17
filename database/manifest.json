@@ -299,22 +299,6 @@
   },
   "excluded": [
     {
-      "path": "database/schemas/omop/ddl/postgresql/1_OMOPCDM_postgresql_5.4_ddl.sql",
-      "reason": "Vendored OHDSI reference retained for Phase 6 re-vendoring; PostgreSQL is unsupported."
-    },
-    {
-      "path": "database/schemas/omop/ddl/postgresql/2_OMOPCDM_postgresql_5.4_primary_keys.sql",
-      "reason": "Vendored OHDSI reference retained for Phase 6 re-vendoring; PostgreSQL is unsupported."
-    },
-    {
-      "path": "database/schemas/omop/ddl/postgresql/3_OMOPCDM_postgresql_5.4_constraints.sql",
-      "reason": "Vendored OHDSI reference retained for Phase 6 re-vendoring; PostgreSQL is unsupported."
-    },
-    {
-      "path": "database/schemas/omop/ddl/postgresql/4_OMOPCDM_postgresql_5.4_indices.sql",
-      "reason": "Vendored OHDSI reference retained for Phase 6 re-vendoring; PostgreSQL is unsupported."
-    },
-    {
       "path": "database/schemas/naaccr/ddl/sqlserver/2_naaccr_omop_vocab_sqlserver.sql",
       "reason": "SQL-Server-only NAACCR2026 vocabulary supplement (omop.vocabulary, concept, concept_relationship, source_to_concept_map), run by hand. Map tables are owned by manifest DDL (2_naaccr_concept_maps_sqlserver.sql) and populated by maps build."
     },

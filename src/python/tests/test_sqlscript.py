@@ -61,7 +61,7 @@ def test_real_manifest_script_counts_are_pinned() -> None:
         "sqlserver": {
             "database/schemas/etl/ddl/sqlserver/1_etl_sqlserver_ddl.sql": (6, 6),
             "database/schemas/intake/ddl/sqlserver/1_intake_sqlserver_ddl.sql": (8, 8),
-            "database/schemas/omop/ddl/sqlserver/1_OMOPCDM_sqlserver_5.4_ddl.sql": (2, 1),
+            "database/schemas/omop/ddl/sqlserver/1_OMOPCDM_sqlserver_5.4_ddl.sql": (1, 0),
             "database/schemas/omop/ddl/sqlserver/2_OMOPCDM_sqlserver_5.4_primary_keys.sql": (1, 0),
             "database/schemas/omop/ddl/sqlserver/3_OMOPCDM_sqlserver_5.4_constraints.sql": (1, 0),
             "database/schemas/omop/ddl/sqlserver/4_OMOPCDM_sqlserver_5.4_indices.sql": (1, 0),

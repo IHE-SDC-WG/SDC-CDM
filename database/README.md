@@ -112,6 +112,31 @@ The control file is `out/demo.db`; attached schema files are written beside it a
 Only SQLite and SQL Server are executable dialects. Files listed under the manifest's `excluded`
 array are references or later-phase inputs and are never applied by `build`.
 
+`--accept-changed-hashes` records the new hash of a changed immutable file (only the vendored OMOP
+DDL is immutable) without executing it. It never skips a changed re-applicable file; those always
+run again.
+
+### Upgrading past the OMOP re-vendor
+
+#159 replaced the OMOP DDL with a render of OHDSI CDM `v5.4.2`
+([`schemas/omop/VENDORED.md`](schemas/omop/VENDORED.md)). The four OMOP files are immutable, so
+`build` on a database created before that change stops with `MigrationHashMismatch` (exit code 3).
+
+- **SQLite:** delete the control file and its `<name>.<schema>.db` siblings and rebuild.
+- **SQL Server:** check with `python -m sdc_cdm build --dialect sqlserver --dry-run`, which reports
+  the mismatch without writing. Then run once:
+
+  ```bash
+  python -m sdc_cdm build --dialect sqlserver --accept-changed-hashes
+  ```
+
+  This records the four new OMOP hashes without executing them and still re-runs any changed
+  re-applicable file. Later builds need no flag. Existing OMOP tables are not altered, so an
+  upgraded database keeps the previous column types: `bigint` `*_event_id` and episode IDs,
+  `datetime` era dates, the extra `payer_plan_period` → `person` foreign key, and uppercase table
+  names. Pipeline behaviour is identical. Rebuild into an empty database for exact parity with a
+  fresh build.
+
 ### Upgrading the eCP identifier columns
 
 `naaccr.naaccr_value` now stores either a full CAP `ecp_code` or a verified NAACCR

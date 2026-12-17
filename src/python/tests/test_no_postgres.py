@@ -6,7 +6,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 REMOVED_DIALECT = "post" + "gres"
-REFERENCE_DIRECTORY = "database/schemas/omop/ddl/" + REMOVED_DIALECT + "ql"
+UPSTREAM_DIRECTORY = "database/schemas/omop/upstream"
+REFERENCE_DIRECTORY = UPSTREAM_DIRECTORY + "/" + REMOVED_DIALECT + "ql"
 THIS_TEST = "src/python/tests/test_no_" + REMOVED_DIALECT + ".py"
 
 
@@ -31,7 +32,7 @@ def test_removed_dialect_text_is_limited_to_declared_references() -> None:
         REMOVED_DIALECT,
         "--",
         ".",
-        f":(exclude){REFERENCE_DIRECTORY}",
+        f":(exclude){UPSTREAM_DIRECTORY}",
         ":(exclude)database/schemas/omop/VENDORED.md",
         ":(exclude)database/manifest.json",
         ":(exclude)docs/REBUILD_PLAN.md",
@@ -47,8 +48,8 @@ def test_only_four_vendored_reference_paths_remain() -> None:
     matching = [path for path in matching if path != THIS_TEST]
 
     assert matching == [
-        f"{REFERENCE_DIRECTORY}/1_OMOPCDM_{REMOVED_DIALECT}ql_5.4_ddl.sql",
-        f"{REFERENCE_DIRECTORY}/2_OMOPCDM_{REMOVED_DIALECT}ql_5.4_primary_keys.sql",
-        f"{REFERENCE_DIRECTORY}/3_OMOPCDM_{REMOVED_DIALECT}ql_5.4_constraints.sql",
-        f"{REFERENCE_DIRECTORY}/4_OMOPCDM_{REMOVED_DIALECT}ql_5.4_indices.sql",
+        f"{REFERENCE_DIRECTORY}/OMOPCDM_{REMOVED_DIALECT}ql_5.4_constraints.sql",
+        f"{REFERENCE_DIRECTORY}/OMOPCDM_{REMOVED_DIALECT}ql_5.4_ddl.sql",
+        f"{REFERENCE_DIRECTORY}/OMOPCDM_{REMOVED_DIALECT}ql_5.4_indices.sql",
+        f"{REFERENCE_DIRECTORY}/OMOPCDM_{REMOVED_DIALECT}ql_5.4_primary_keys.sql",
     ]

@@ -178,8 +178,9 @@ contributors atomically while retaining the note ID. Notes with no link belong t
 
 ### 4. `omop`: stock OMOP CDM 5.4
 
-The executable OMOP DDL is the upstream SQLite or SQL Server CDM 5.4 drop. It has no SDC tables,
-no `sdc_*` columns, and no `sdc_form_answer_id` foreign key. Repository-specific provenance uses
+The executable OMOP DDL is rendered from the pinned OHDSI CDM `v5.4.2` SQLite and SQL Server files;
+[`schemas/omop/VENDORED.md`](schemas/omop/VENDORED.md) records the commit, checksums, and every
+render rule. It has no SDC tables, no `sdc_*` columns, and no `sdc_form_answer_id` foreign key. Repository-specific provenance uses
 standard OMOP event and source-value columns plus links outside OMOP in `sdc` and `etl`.
 
 ### 5. `etl`: build and run records
@@ -438,8 +439,8 @@ Toolchain support by dialect:
 | C# SDC XML importer (`SdcCdm.Sdc`) | Supported | Not supported |
 
 The per-verb table is in the [README](../README.md#tool-support). No other dialect is executable;
-the reference OMOP files for the removed dialect are described in
-[`schemas/omop/VENDORED.md`](schemas/omop/VENDORED.md).
+the upstream reference OMOP files for the removed dialect sit under `schemas/omop/upstream/`,
+outside the manifest, and are described in [`schemas/omop/VENDORED.md`](schemas/omop/VENDORED.md).
 
 SCHEMA-02 treats these storage differences as equivalent after normalization:
 
@@ -452,8 +453,10 @@ SCHEMA-02 treats these storage differences as equivalent after normalization:
 
 `database/manifest.json` is the only complete apply inventory. For both dialects it orders files
 by `etl`, `intake`, `omop`, `naaccr`, then `sdc`. Re-running `build` skips unchanged files by
-ledger hash. Changed re-applicable schema files run again; changed immutable files require an
-explicit hash acceptance after review.
+ledger hash. Changed re-applicable schema files run again; changed immutable files (only the
+vendored OMOP DDL) require an explicit hash acceptance after review. `--accept-changed-hashes`
+never skips a changed re-applicable file. A database built before the OMOP re-vendor needs the
+one-time step in [Upgrading past the OMOP re-vendor](README.md#upgrading-past-the-omop-re-vendor).
 
 ```bash
 python -m sdc_cdm build --dialect sqlite --db out/demo.db

@@ -9,6 +9,7 @@ from zipfile import ZipFile
 import pytest
 
 from sdc_cdm.cli.build import BuildRunner, BuildStatus
+from sdc_cdm.db.errors import MigrationHashMismatch
 from sdc_cdm.db.manifest import load_manifest
 from sdc_cdm.db.sqlserver_backend import SqlServerBackend
 from test_hl7_advisory import check_long_multi_report_profile
@@ -25,6 +26,11 @@ DICTIONARY_TABLES = {
 CHANGED_DDL = {
     "1_intake_sqlserver_ddl.sql", "0_naaccr_dictionary_sqlserver.sql",
     "1_naaccr_sqlserver_ddl.sql", "2_naaccr_concept_maps_sqlserver.sql",
+}
+# Re-vendored in #159; immutable, so an upgrade accepts their hashes without running them.
+CHANGED_OMOP_DDL = {
+    f"{number}_OMOPCDM_sqlserver_5.4_{part}.sql"
+    for number, part in enumerate(("ddl", "primary_keys", "constraints", "indices"), start=1)
 }
 
 
@@ -112,19 +118,33 @@ def test_sqlserver_dictionary_build_and_rebuild(mode: str, tmp_path: Path) -> No
                 "SELECT COL_LENGTH(N'intake.inbound_message', N'message_profile')"
             )[0] == 510
 
+            with pytest.raises(MigrationHashMismatch, match="OMOPCDM_sqlserver_5.4"):
+                runner.run(dry_run=True)
+            runner = BuildRunner(load_manifest(), backend, accept_changed_hashes=True)
+
         actions = runner.run()
         objects = _dictionary_objects(backend)
         assert set(objects) == DICTIONARY_TABLES
         if mode == "upgrade":
             assert objects == {name.lower(): object_id for name, object_id in old_objects.items()}
             assert {Path(action.path).name for action in actions if action.status is BuildStatus.REAPPLIED} == CHANGED_DDL
-            assert all(action.status is BuildStatus.REAPPLIED or action.status is BuildStatus.SKIPPED
+            assert {
+                Path(action.path).name for action in actions
+                if action.status is BuildStatus.HASH_ACCEPTED
+            } == CHANGED_OMOP_DDL
+            assert all(action.status in (BuildStatus.REAPPLIED, BuildStatus.HASH_ACCEPTED,
+                                         BuildStatus.SKIPPED)
                        for action in actions)
         else:
             assert all(action.status is BuildStatus.APPLIED for action in actions)
             version, value = _seed_dictionary(backend)
 
-        assert all(action.status is BuildStatus.SKIPPED for action in runner.run())
+        flagless = BuildRunner(load_manifest(), backend)
+        assert all(action.status is BuildStatus.SKIPPED for action in flagless.run())
+        # Bridge-generated keys keep IDENTITY whether built fresh or upgraded.
+        assert backend.fetch_one(
+            "SELECT OBJECTPROPERTY(OBJECT_ID(N'omop.note'), 'TableHasIdentity')"
+        )[0] == 1
         assert tuple(backend.fetch_one(
             "SELECT v.naaccr_value_id, d.dd_version_id, d.version, i.name, v.value_code "
             "FROM naaccr.naaccr_value AS v "

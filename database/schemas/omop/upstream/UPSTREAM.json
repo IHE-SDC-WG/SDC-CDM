@@ -1,0 +1,20 @@
+{
+  "repository": "https://github.com/OHDSI/CommonDataModel",
+  "tag": "v5.4.2",
+  "commit": "aa047a3c620b5c842b4370a0c965e2aa72203b1d",
+  "source_directory": "inst/ddl/5.4",
+  "files": {
+    "postgresql/OMOPCDM_postgresql_5.4_constraints.sql": "dedae8072ef585e25e0ab2624f557e37e5ddd2d51e75810af58b02e990a4f293",
+    "postgresql/OMOPCDM_postgresql_5.4_ddl.sql": "ae99be6e79edfad5f17ef71edda176281b45e3aa9e400e7a9f829103f5ec4771",
+    "postgresql/OMOPCDM_postgresql_5.4_indices.sql": "8a3537f971c75e9e33c3d1d13b041d4e5de8532dc1607bc31349af3679a66eec",
+    "postgresql/OMOPCDM_postgresql_5.4_primary_keys.sql": "ffe6cc10f04a713ea86825dccfc1d8b8a981ba6037fc69cb9df4c80ce2f1970d",
+    "sql_server/OMOPCDM_sql_server_5.4_constraints.sql": "cbf9e55968b247c119ffd2ed125e3eeaa92c5e996a193f7252c53f47dc36a59f",
+    "sql_server/OMOPCDM_sql_server_5.4_ddl.sql": "91c5367f49fc5c8403003daea9789ca40c0ac244b7f34d55a2cddbda59604083",
+    "sql_server/OMOPCDM_sql_server_5.4_indices.sql": "b449f68e1cfcbe51f1bbca1b3d4b6201e314ba83a291a809afa7c30e5ca8b33b",
+    "sql_server/OMOPCDM_sql_server_5.4_primary_keys.sql": "612bbace443b7fb1b9fc9ef831b991dfa88b511ddb7d1d9be1784756e58a61fc",
+    "sqlite/OMOPCDM_sqlite_5.4_constraints.sql": "da170f623d790de4bf83b3cf333605343ce7b53fd57ab319eebed9fc054e281b",
+    "sqlite/OMOPCDM_sqlite_5.4_ddl.sql": "a740bbde73972347ff66966d07a4b75c0ecd34e3c27183f2b79e0b258341de86",
+    "sqlite/OMOPCDM_sqlite_5.4_indices.sql": "c1e5be50cd9a4165df1ea00252964b57b157e1628645ab2940e6aff3ed76ffff",
+    "sqlite/OMOPCDM_sqlite_5.4_primary_keys.sql": "3274341d4d85a6824c6e32c54986eef4a5fea73294e9c303719f907b73cab4de"
+  }
+}

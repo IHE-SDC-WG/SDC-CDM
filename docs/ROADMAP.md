@@ -86,9 +86,9 @@ and #6.
 ### PostgreSQL support end to end
 
 **Today:** the dialect is removed. SQLite and SQL Server are the only executable dialects. The
-OHDSI PostgreSQL CDM files stay in the vendored drop as reference copies. `database/manifest.json`
-lists them under `excluded`, so no driver applies them (see
-[`VENDORED.md`](../database/schemas/omop/VENDORED.md)).
+pristine OHDSI PostgreSQL CDM `v5.4.2` files are kept as reference copies under
+`database/schemas/omop/upstream/postgresql/`, outside the manifest's DDL inventory, so no driver
+applies them (see [`VENDORED.md`](../database/schemas/omop/VENDORED.md)).
 
 **Adds:** DDL for all five schemas, a backend, bulk load, the bridge and validation scripts, and
 export, plus a CI job. The starting point is the SQLite DDL and the vendored CDM, not the deleted

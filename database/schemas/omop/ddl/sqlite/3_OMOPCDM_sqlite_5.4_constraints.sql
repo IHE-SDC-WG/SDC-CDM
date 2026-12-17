@@ -3,7 +3,7 @@
 --Each constraint has been applied to the 1_OMOPCDM_sqlite_*_ddl.sql file.
 --------------------------------------------------------------------------------
 
--- --sqlite CDM Foreign Key Constraints for OMOP Common Data Model 5.4-SDC
+-- --sqlite CDM Foreign Key Constraints for OMOP Common Data Model 5.4
 -- ALTER TABLE omop.person ADD CONSTRAINT fpk_person_gender_concept_id FOREIGN KEY (gender_concept_id) REFERENCES omop.CONCEPT (CONCEPT_ID);
 -- ALTER TABLE omop.person ADD CONSTRAINT fpk_person_race_concept_id FOREIGN KEY (race_concept_id) REFERENCES omop.CONCEPT (CONCEPT_ID);
 -- ALTER TABLE omop.person ADD CONSTRAINT fpk_person_ethnicity_concept_id FOREIGN KEY (ethnicity_concept_id) REFERENCES omop.CONCEPT (CONCEPT_ID);

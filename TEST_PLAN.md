@@ -630,7 +630,9 @@ dialects in `src/python/tests/test_export.py`; the SQL Server arms run in CI onl
 - [x] **BUILD-01** A SQLite build succeeds twice against the same control database; the
   second run creates no duplicate objects.
 - [x] **BUILD-02** The migration ledger records applied hashes and the second build reports
-  every unchanged file as skipped.
+  every unchanged file as skipped. A changed immutable file fails with `MigrationHashMismatch`
+  unless `--accept-changed-hashes` is passed; the flag covers immutable files only, so a changed
+  re-applicable file re-runs even when hashes are accepted (`test_migration_ledger.py`).
 - [x] **SCHEMA-01** Manifest builds create all five schemas in SQLite and SQL Server, while OMOP
   stays vanilla. SQLite uses attached files; the SQL Server job executes the same Python suite.
 - [x] **SCHEMA-02** Dictionary tables written by `dict load` use aligned table and column names in
@@ -643,6 +645,18 @@ dialects in `src/python/tests/test_export.py`; the SQL Server arms run in CI onl
   generated DDL output to compare.
 - (retired) **SCHEMA-05** Phase 0 removed the full C# schema builder. The manifest is now
   the only complete database apply order; the surviving C# store builds only its SDC tables.
+- [x] **SCHEMA-06** The pristine OHDSI files under `database/schemas/omop/upstream/` match the
+  SHA-256 values in `UPSTREAM.json`, with no extra `.sql`, and `VENDORED.md` records the commit,
+  tag, and every checksum (`test_omop_vendor.py`).
+- [x] **SCHEMA-07** Each committed SQLite and SQL Server OMOP DDL file is byte-for-byte the output
+  of `python -m sdc_cdm.cdm.render_ddl` on the pristine files, and a render rule that no longer
+  matches upstream raises instead of rendering. A reformatted upstream statement raises rather than
+  silently dropping a key. No stale SDC-suffixed version string remains.
+- [x] **SCHEMA-08** Static key checks on the rendered DDL: SQL Server identity columns are exactly
+  the six bridge-generated keys (by table and column); every SQL Server key, foreign key, and index
+  names a declared table and column with the declared spelling (case-sensitive), and every foreign
+  key references a declared primary key of the same column type; SQLite declares 24 integer primary
+  keys and 76 inline references. This stands in locally for SQL Server, which runs only in CI.
 
 The former `VocabImporterTests` surface is retired. No vocabulary content remains there to
 edit; Athena import and concept resolution are covered by `src/python/tests/test_vocab.py`.
@@ -674,7 +688,11 @@ the build at `8174614` and seeds a dictionary version, item, allowed code, stagi
 linked NAACCR value. Both cases verify exact lowercase names, repeat-build ledger skips,
 working concept-map views, a trusted and nullable `dd_version_id` foreign key that rejects
 unknown versions, and round-trip storage for long MSH-21 values. The upgrade case also compares
-dictionary table object IDs and the seeded data and row IDs across the migration.
+dictionary table object IDs and the seeded data and row IDs across the migration. Because the
+OMOP DDL was re-vendored after the baseline (#159), the upgrade case first checks that a dry run
+raises `MigrationHashMismatch`, then builds with `accept_changed_hashes=True`: the changed
+re-applicable files are re-applied, the four SQL Server OMOP files are hash-accepted, and every
+other file is skipped. Both cases check that `omop.note` keeps its identity column.
 
 Fixtures: `sample_data/test-fixtures/naaccr-dict/` and `sample_data/test-fixtures/ssdi/`; live
 count anchor: `expectations/naaccr-25.json`.
@@ -827,7 +845,8 @@ time**, so no new golden files are needed for the core checks (SDCOM-03/04).
   document, the EXP-01 claim, the architecture document's contracts, and removed-dialect
   claims. Repeat the spot-check in any PR that changes a schema or a CLI verb.
 - [x] **DOC-02** The removed dialect is named only in the declared reference files, which
-  include the roadmap (the removed-dialect guard module in `src/python/tests/`:
+  include the roadmap and the pristine upstream reference copies under
+  `database/schemas/omop/upstream/` (the removed-dialect guard module in `src/python/tests/`:
   `test_removed_dialect_text_is_limited_to_declared_references`,
   `test_only_four_vendored_reference_paths_remain`).
 
@@ -855,7 +874,8 @@ The notebook execution checks arrive with the recreated notebooks (#160).
 3. Phase 5 CSV-export checks `CSV-01..06` (#95) (done).
 4. **Phase 6 in child order** (#96) starts with 6.1 `DOC-01/02` (#157, done). Phase 6.2 covers
    advisory HL7 intake, template CSV re-import, and SQL Server dictionary migration (#158).
-   Phase 6.3 covers vendored-DDL pins (#159), followed by notebook execution checks in 6.4 (#160).
+   Phase 6.3 covers vendored-DDL pins `SCHEMA-06..08` (#159, done), followed by notebook
+   execution checks in 6.4 (#160).
 5. Remaining SDC XML content tests (`IMP-SDC-06`).
 6. Roadmap-blocked items as their roadmap work lands: `IMP-FHIR-*`, `NAACCR-02`, and
    `EXP-01..04` with FHIR intake and export, `IMP-NXML-*`, `IMP-CCDA-01` and `NAACCR-04` with

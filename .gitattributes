@@ -2,3 +2,6 @@
 sample_data/test-fixtures/naaccr-dict/csv/*.csv -whitespace
 sample_data/test-fixtures/naaccr-dict/broken_csv/*.csv -whitespace
 sample_data/test-fixtures/ssdi/csv/*.csv -whitespace
+
+# Pristine OHDSI/CommonDataModel files: never normalize line endings or whitespace.
+database/schemas/omop/upstream/** -text -whitespace

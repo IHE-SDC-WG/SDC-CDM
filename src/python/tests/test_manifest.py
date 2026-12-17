@@ -36,7 +36,8 @@ def test_manifest_exclusions_are_reasoned() -> None:
     assert manifest.excluded
     assert all(exclusion.reason.strip() for exclusion in manifest.excluded)
     removed_dialect = "post" + "gresql"
-    assert sum(removed_dialect in exclusion.path for exclusion in manifest.excluded) == 4
+    # The vendored reference copies live under database/schemas/omop/upstream (#159).
+    assert sum(removed_dialect in exclusion.path for exclusion in manifest.excluded) == 0
 
 
 def test_bridge_entries_are_ordered_and_every_etl_script_is_declared() -> None:
