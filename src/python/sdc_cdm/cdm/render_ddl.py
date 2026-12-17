@@ -56,19 +56,16 @@ SQLITE_COMMENTED_PREAMBLE = (
     "\n"
 )
 
-_CREATE_TABLE = re.compile(
-    rf"^CREATE TABLE {PLACEHOLDER}\.(\w+) \($", re.IGNORECASE
-)
-_COLUMN = re.compile(r"^(\s+)(\w+) (\S+) (NOT NULL|NULL)(,| \);)$")
+_CREATE_TABLE = re.compile(rf"^CREATE TABLE {PLACEHOLDER}\.(\w+) \($")
+# Upstream quotes one reserved-word column ("offset" in note_nlp).
+_COLUMN = re.compile(r'^(\s+)("?\w+"?) (\S+) (NOT NULL|NULL)(,| \);)$')
 _PRIMARY_KEY = re.compile(
     rf"^ALTER TABLE {PLACEHOLDER}\.(\w+) ADD CONSTRAINT \w+ "
-    r"PRIMARY KEY(?: NONCLUSTERED)? \((\w+)\);$",
-    re.IGNORECASE,
+    r"PRIMARY KEY(?: NONCLUSTERED)? \((\w+)\);$"
 )
 _FOREIGN_KEY = re.compile(
     rf"^ALTER TABLE {PLACEHOLDER}\.(\w+) ADD CONSTRAINT \w+ "
-    rf"FOREIGN KEY \((\w+)\) REFERENCES {PLACEHOLDER}\.(\w+) \((\w+)\);$",
-    re.IGNORECASE,
+    rf"FOREIGN KEY \((\w+)\) REFERENCES {PLACEHOLDER}\.(\w+) \((\w+)\);$"
 )
 
 
@@ -78,10 +75,12 @@ class RenderError(ValueError):
 
 @dataclass(frozen=True)
 class Column:
-    table: str
+    table: str  # lowercase lookup keys
     name: str
     type: str
     not_null: bool
+    declared_table: str  # spelling in the CREATE TABLE statement
+    declared_name: str
 
 
 @dataclass(frozen=True)
@@ -105,6 +104,10 @@ def _lines(text: str) -> list[str]:
     return text.replace("\r\n", "\n").split("\n")
 
 
+def _is_blank_or_comment(line: str) -> bool:
+    return not line.strip() or line.startswith("--")
+
+
 def _finish(text: str) -> str:
     if PLACEHOLDER in text:
         raise RenderError(f"{PLACEHOLDER} survived rendering")
@@ -118,53 +121,111 @@ def _substitute(text: str) -> str:
 
 
 def parse_columns(ddl: str) -> list[Column]:
-    """Columns of every CREATE TABLE block, in file order."""
+    """Columns of every CREATE TABLE block, in file order.
+
+    Strict: every line is a CREATE TABLE, a column, a comment, or blank, so a
+    column upstream reformats cannot drop out of the render unnoticed.
+    """
 
     columns: list[Column] = []
+    seen: set[tuple[str, str]] = set()
     table: str | None = None
-    for line in _lines(ddl):
+    for number, line in enumerate(_lines(ddl), start=1):
         created = _CREATE_TABLE.match(line)
-        if created:
-            table = created.group(1).lower()
-            continue
         column = _COLUMN.match(line)
+        if created and table is None:
+            table = created.group(1)
+            continue
         if column and table is not None:
+            name = column.group(2).strip('"')
+            key = (table.lower(), name.lower())
+            if key in seen:
+                raise RenderError(f"column {key} declared twice")
+            seen.add(key)
             columns.append(
                 Column(
-                    table,
-                    column.group(2).lower(),
+                    key[0],
+                    key[1],
                     column.group(3).lower(),
                     column.group(4) == "NOT NULL",
+                    table,
+                    name,
                 )
             )
             if column.group(5) == " );":
                 table = None
+            continue
+        if table is None and _is_blank_or_comment(line):
+            continue
+        raise RenderError(f"unparsed DDL line {number}: {line!r}")
+    if table is not None:
+        raise RenderError(f"CREATE TABLE {table} is not closed")
+    if not columns:
+        raise RenderError("no columns found")
     return columns
+
+
+def _statements(text: str, pattern: re.Pattern[str], what: str) -> list[re.Match[str]]:
+    """Every non-comment line must be one statement of the expected shape."""
+
+    matches: list[re.Match[str]] = []
+    for number, line in enumerate(_lines(text), start=1):
+        if _is_blank_or_comment(line):
+            continue
+        match = pattern.match(line)
+        if match is None:
+            raise RenderError(f"unparsed {what} line {number}: {line!r}")
+        matches.append(match)
+    if not matches:
+        raise RenderError(f"no {what} statements found")
+    return matches
 
 
 def parse_primary_keys(text: str) -> dict[str, str]:
     keys: dict[str, str] = {}
-    for line in _lines(text):
-        match = _PRIMARY_KEY.match(line)
-        if match:
-            table = match.group(1).lower()
-            if table in keys:
-                raise RenderError(f"two primary keys on {table}")
-            keys[table] = match.group(2).lower()
-    if not keys:
-        raise RenderError("no primary keys found")
+    for match in _statements(text, _PRIMARY_KEY, "primary key"):
+        table = match.group(1).lower()
+        if table in keys:
+            raise RenderError(f"two primary keys on {table}")
+        keys[table] = match.group(2).lower()
     return keys
 
 
 def parse_foreign_keys(text: str) -> list[ForeignKey]:
-    keys = [
+    return [
         ForeignKey(*(group.lower() for group in match.groups()))
-        for match in map(_FOREIGN_KEY.match, _lines(text))
-        if match
+        for match in _statements(text, _FOREIGN_KEY, "foreign key")
     ]
-    if not keys:
-        raise RenderError("no foreign keys found")
-    return keys
+
+
+def _declared_spelling(
+    text: str, pattern: re.Pattern[str], what: str, ddl: str
+) -> str:
+    """Rewrite each (table, column) pair in each statement to its declared spelling.
+
+    Upstream declares lowercase names but writes REFERENCES targets in
+    uppercase. SQL Server resolves identifiers with the database collation, so
+    on a case-sensitive database those references would not resolve.
+    """
+
+    declared = {(column.table, column.name): column for column in parse_columns(ddl)}
+    matches = {match.string: match for match in _statements(text, pattern, what)}
+    output: list[str] = []
+    for line in _lines(text):
+        match = matches.get(line)
+        if match is not None:
+            for index in range(pattern.groups - 1, 0, -2):
+                key = (match.group(index).lower(), match.group(index + 1).lower())
+                column = declared.get(key)
+                if column is None:
+                    raise RenderError(f"{what} names undeclared column {key}")
+                for group, value in (
+                    (index + 1, column.declared_name),
+                    (index, column.declared_table),
+                ):
+                    line = line[: match.start(group)] + value + line[match.end(group) :]
+        output.append(line)
+    return "\n".join(output)
 
 
 def _rewrite_columns(ddl: str, suffixes: dict[tuple[str, str], str]) -> str:
@@ -179,7 +240,7 @@ def _rewrite_columns(ddl: str, suffixes: dict[tuple[str, str], str]) -> str:
             table = created.group(1).lower()
         column = _COLUMN.match(line)
         if column and table is not None:
-            key = (table, column.group(2).lower())
+            key = (table, column.group(2).strip('"').lower())
             if key in suffixes:
                 if key in seen:
                     raise RenderError(f"column {key} declared twice")
@@ -210,7 +271,7 @@ def render_sqlserver_ddl(pristine: str) -> str:
             table = created.group(1).lower()
         column = _COLUMN.match(line)
         if column and table is not None:
-            key = (table, column.group(2).lower())
+            key = (table, column.group(2).strip('"').lower())
             if key in SQLSERVER_IDENTITY_COLUMNS:
                 seen.add(key)
                 indent, name, type_, nullability, end = column.groups()
@@ -221,7 +282,19 @@ def render_sqlserver_ddl(pristine: str) -> str:
     return _finish(_substitute("\n".join(output)))
 
 
-def render_sqlserver_passthrough(pristine: str) -> str:
+def render_sqlserver_primary_keys(pristine: str, ddl: str) -> str:
+    return _finish(
+        _substitute(_declared_spelling(pristine, _PRIMARY_KEY, "primary key", ddl))
+    )
+
+
+def render_sqlserver_constraints(pristine: str, ddl: str) -> str:
+    return _finish(
+        _substitute(_declared_spelling(pristine, _FOREIGN_KEY, "foreign key", ddl))
+    )
+
+
+def render_sqlserver_indices(pristine: str) -> str:
     return _finish(_substitute(pristine))
 
 
@@ -289,13 +362,13 @@ def render_all() -> dict[str, str]:
     lite = {part: _read(upstream_path("sqlite", part)) for part in PARTS}
     return {
         rendered_path("sqlserver", "ddl"): render_sqlserver_ddl(server["ddl"]),
-        rendered_path("sqlserver", "primary_keys"): render_sqlserver_passthrough(
-            server["primary_keys"]
+        rendered_path("sqlserver", "primary_keys"): render_sqlserver_primary_keys(
+            server["primary_keys"], server["ddl"]
         ),
-        rendered_path("sqlserver", "constraints"): render_sqlserver_passthrough(
-            server["constraints"]
+        rendered_path("sqlserver", "constraints"): render_sqlserver_constraints(
+            server["constraints"], server["ddl"]
         ),
-        rendered_path("sqlserver", "indices"): render_sqlserver_passthrough(
+        rendered_path("sqlserver", "indices"): render_sqlserver_indices(
             server["indices"]
         ),
         rendered_path("sqlite", "ddl"): render_sqlite_ddl(

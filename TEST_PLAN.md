@@ -650,11 +650,13 @@ dialects in `src/python/tests/test_export.py`; the SQL Server arms run in CI onl
   tag, and every checksum (`test_omop_vendor.py`).
 - [x] **SCHEMA-07** Each committed SQLite and SQL Server OMOP DDL file is byte-for-byte the output
   of `python -m sdc_cdm.cdm.render_ddl` on the pristine files, and a render rule that no longer
-  matches upstream raises instead of rendering. No stale SDC-suffixed version string remains.
+  matches upstream raises instead of rendering. A reformatted upstream statement raises rather than
+  silently dropping a key. No stale SDC-suffixed version string remains.
 - [x] **SCHEMA-08** Static key checks on the rendered DDL: SQL Server identity columns are exactly
-  the six bridge-generated keys (by table and column), and every SQL Server foreign key references
-  a declared primary key of the same column type; SQLite declares 24 integer primary keys and 76
-  inline references. This stands in locally for SQL Server, which runs only in CI.
+  the six bridge-generated keys (by table and column); every SQL Server key, foreign key, and index
+  names a declared table and column with the declared spelling (case-sensitive), and every foreign
+  key references a declared primary key of the same column type; SQLite declares 24 integer primary
+  keys and 76 inline references. This stands in locally for SQL Server, which runs only in CI.
 
 The former `VocabImporterTests` surface is retired. No vocabulary content remains there to
 edit; Athena import and concept resolution are covered by `src/python/tests/test_vocab.py`.

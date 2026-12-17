@@ -48,6 +48,9 @@ not hand-written.
 Every dialect: `@cdmDatabaseSchema.` becomes `omop.`; output is LF with one trailing newline. The
 renderer raises if the placeholder survives or if any rule below matches a different number of times
 than expected, so a re-vendor that changes upstream's shape fails instead of rendering quietly.
+Parsing is strict: every line of an upstream `ddl` file must be a `CREATE TABLE`, a column, a
+comment, or blank, and every non-comment line of a `primary_keys` or `constraints` file must be one
+statement of the expected shape. A reformatted line raises instead of dropping a key.
 
 SQL Server:
 
@@ -58,8 +61,12 @@ SQL Server:
   supply canonical IDs; `person_id` is not one because the bridge preserves the one-to-one
   `intake.patient_id`. Other surrogate keys stay explicit so SQL Server accepts the values SQLite
   accepts.
-- `primary_keys`, `constraints`, `indices`: schema substitution only. No `CREATE SCHEMA` wrapper is
-  added; the SQL Server backend creates every schema before any file runs.
+- `primary_keys`, `constraints`: every table and column name is rewritten to its spelling in the
+  `CREATE TABLE` statement, and a name with no declaration raises. Upstream declares lowercase
+  names but writes `REFERENCES` targets in uppercase (`omop.CONCEPT (CONCEPT_ID)`), which would
+  not resolve on a case-sensitive collation.
+- `indices`: schema substitution only. No `CREATE SCHEMA` wrapper is added; the SQL Server backend
+  creates every schema before any file runs.
 
 SQLite:
 
