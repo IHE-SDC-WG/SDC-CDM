@@ -66,4 +66,18 @@ CREATE TABLE IF NOT EXISTS etl.cdm_source_seed (
     cdm_version TEXT NOT NULL
 );
 
+-- One row per vocabulary that `sdc-cdm vocab load-local` appended to a loaded
+-- Athena vocabulary. package_sha256 makes an identical reload a no-op.
+-- source_role says which naaccr.naaccr_value code an omop.source_to_concept_map
+-- row with this source_vocabulary_id matches: 'question' the ecp_code,
+-- 'answer' the value_code. Bridge script 3 reads only role-tagged maps.
+CREATE TABLE IF NOT EXISTS etl.local_vocabulary (
+    vocabulary_id TEXT NOT NULL PRIMARY KEY,
+    vocabulary_version TEXT NULL,
+    source_role TEXT NULL CHECK (source_role IS NULL OR source_role IN ('question', 'answer')),
+    package_sha256 TEXT NOT NULL CHECK (length(package_sha256) = 64),
+    loaded_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+    run_id INTEGER NULL REFERENCES run(run_id)
+);
+
 COMMIT;

@@ -13,13 +13,24 @@
   no standard target (default_no_target), or a target in another domain
   (default_other_domain). Maps join on item_num only; ecp_code is never parsed.
 
+  Local vocabularies (`sdc-cdm vocab load-local`): an ecp_code row, which no
+  NAACCR map applies to, looks its exact ecp_code up in the valid
+  omop.source_to_concept_map rows of the vocabularies etl.local_vocabulary tags
+  'question'. A hit sets *_source_concept_id to the map's source concept; a
+  standard, valid target in the Measurement or Observation domain also sets
+  *_concept_id and the table (local_target), any other target keeps 0
+  (local_no_target). Its value_code is looked up the same way in 'answer' maps.
+  A code with more than one valid map for its role takes none. With no local
+  vocabulary loaded, output is unchanged.
+
   Values: value_num -> value_as_number; value_unit_source -> unit_source_value
   (unit_concept_id NULL); value_text -> observation.value_as_string;
   value_code, else value_text -> value_source_value. value_as_concept_id is the
   nonzero (item_num, value_code) target unless naaccr.value_code_collision lists
-  the pair (#100). Text is cut to the OMOP limits (60 bytes for value_as_string,
-  50 for value_source_value and unit_source_value, in the stored varchar
-  encoding, never splitting a character) and the link is flagged.
+  the pair (#100), or for an ecp_code row the standard, valid answer map
+  target. Text is cut to the OMOP limits (60 bytes for value_as_string, 50 for
+  value_source_value and unit_source_value, in the stored varchar encoding,
+  never splitting a character) and the link is flagged.
 
   Date: the value's own date, else its report's day-precision envelope date.
   Never infer a date. A missing date names the value and aborts the entire run.
@@ -32,6 +43,29 @@ GO
 SELECT DISTINCT item_num, code
 INTO #bridge_collision
 FROM naaccr.value_code_collision;
+GO
+
+DROP TABLE IF EXISTS #bridge_local_map;
+GO
+
+-- One row per (role, code) with exactly one valid local map; target_concept_id
+-- is 0 unless the target is standard and valid. Codes group and match by their
+-- bytes, as in SQLite: no case folding or trailing-space padding. The loader
+-- admits only ASCII codes, so their nvarchar bytes are exact.
+SELECT r.source_role,
+       CAST(CAST(s.source_code AS nvarchar(255)) AS varbinary(510)) AS source_bin,
+       MIN(s.source_concept_id) AS source_concept_id,
+       MIN(CASE WHEN t.concept_id <> 0 AND t.standard_concept = 'S'
+                     AND t.invalid_reason IS NULL
+                THEN t.concept_id ELSE 0 END) AS target_concept_id,
+       MIN(t.domain_id) AS target_domain_id
+INTO #bridge_local_map
+FROM omop.source_to_concept_map s
+JOIN etl.local_vocabulary r ON r.vocabulary_id = s.source_vocabulary_id
+LEFT JOIN omop.concept t ON t.concept_id = s.target_concept_id
+WHERE r.source_role IS NOT NULL AND s.invalid_reason IS NULL
+GROUP BY r.source_role, CAST(CAST(s.source_code AS nvarchar(255)) AS varbinary(510))
+HAVING COUNT(*) = 1;
 GO
 
 DROP TABLE IF EXISTS #bridge_length;
@@ -66,13 +100,20 @@ routed AS (
            v.item_num, v.ecp_code, v.value_code, v.value_num, v.value_text,
            v.value_unit_source,
            COALESCE(v.observation_date, rd.day) AS event_date,
-           CASE WHEN v.item_num IS NULL THEN 'default_ecp_code'
+           CASE WHEN v.item_num IS NULL AND q.source_bin IS NULL THEN 'default_ecp_code'
+                WHEN v.item_num IS NULL AND q.target_concept_id <> 0
+                     AND q.target_domain_id IN ('Measurement', 'Observation')
+                    THEN 'local_target'
+                WHEN v.item_num IS NULL THEN 'local_no_target'
                 WHEN m.item_num IS NULL THEN 'default_no_map'
                 WHEN m.concept_id = 0 THEN 'default_no_target'
                 WHEN m.target_domain_id IN ('Measurement', 'Observation') THEN 'target_domain'
                 ELSE 'default_other_domain' END AS route,
            m.concept_id AS map_concept_id, m.source_concept_id AS map_source_concept_id,
-           m.target_domain_id, vm.concept_id AS value_concept_id,
+           m.target_domain_id, q.target_concept_id AS local_concept_id,
+           q.source_concept_id AS local_source_concept_id,
+           q.target_domain_id AS local_domain_id,
+           COALESCE(vm.concept_id, a.target_concept_id) AS value_concept_id,
            CASE WHEN c.item_num IS NOT NULL THEN 1 ELSE 0 END AS is_collision
     FROM naaccr.naaccr_value v
     JOIN sdc.note_report link ON link.sdc_report_id = v.sdc_report_id
@@ -86,12 +127,21 @@ routed AS (
     LEFT JOIN #bridge_collision c
       ON c.item_num = v.item_num AND c.code = v.value_code
      AND CAST(c.code AS varbinary(510)) = CAST(v.value_code AS varbinary(510))
+    LEFT JOIN #bridge_local_map q
+      ON v.item_num IS NULL AND q.source_role = 'question'
+     AND q.source_bin = CAST(CAST(v.ecp_code AS nvarchar(255)) AS varbinary(510))
+    LEFT JOIN #bridge_local_map a
+      ON v.item_num IS NULL AND a.source_role = 'answer'
+     AND a.source_bin = CAST(v.value_code AS varbinary(510))
 ),
 shaped AS (
     SELECT r.*,
            CASE WHEN r.route = 'target_domain' AND r.target_domain_id = 'Measurement'
                     THEN 'measurement'
                 WHEN r.route = 'target_domain' THEN 'observation'
+                WHEN r.route = 'local_target' AND r.local_domain_id = 'Measurement'
+                    THEN 'measurement'
+                WHEN r.route = 'local_target' THEN 'observation'
                 WHEN NULLIF(TRIM(r.value_text), '') IS NOT NULL THEN 'observation'
                 ELSE 'measurement' END AS event_table,
            COALESCE(r.value_code, r.value_text) AS value_source
@@ -105,8 +155,10 @@ SELECT s.naaccr_value_id, s.sdc_report_id, s.note_id, s.person_id,
                  WHEN s.value_concept_id <> 0 THEN 'mapped'
                  ELSE 'unmapped' END AS varchar(30)) AS value_target,
        CAST(CASE WHEN s.route = 'target_domain' THEN s.map_concept_id
+                 WHEN s.route = 'local_target' THEN s.local_concept_id
                  ELSE unmapped.concept_id END AS int) AS concept_id,
-       CAST(COALESCE(s.map_source_concept_id, unmapped.concept_id) AS int) AS source_concept_id,
+       CAST(COALESCE(s.map_source_concept_id, s.local_source_concept_id, unmapped.concept_id)
+            AS int) AS source_concept_id,
        COALESCE(CAST(s.ecp_code AS varchar(MAX)), CAST(s.item_num AS varchar(MAX))) AS source_value,
        s.event_date,
        CASE WHEN s.event_table = 'measurement' THEN measurement_type.concept_id

@@ -400,19 +400,35 @@ WHERE EXISTS (SELECT 1 FROM naaccr.person_episode l WHERE l.episode_id = x.episo
 -- other row carries 0 and sits in the table its value shape picks. A value
 -- target is 'mapped' only for a nonzero, non-collision (#100) value map target,
 -- which is then value_as_concept_id; nothing else carries one. Source slots are
--- the map's source concept, else 0. ecp_code rows never take a map row by
--- numeric prefix, so they route only to default_ecp_code with 0 in both slots.
--- Rerun `bridge` after `maps build`, or these checks report the stale rows.
+-- the map's source concept, else 0. ecp_code rows never take a NAACCR map row
+-- by numeric prefix: they route by the local question map of their exact code
+-- (local_target, local_no_target), else to default_ecp_code with 0 in both
+-- slots, and take value targets from the local answer map of their value code.
+-- Rerun `bridge` after `maps build` or `vocab load-local`, or these checks
+-- report the stale rows.
 WITH k AS (
     SELECT concept_id AS unmapped FROM etl.concept_constant WHERE constant_name = 'unmapped'
 ),
 collision AS (
     SELECT DISTINCT item_num, code FROM naaccr.value_code_collision
 ),
+local_map AS (
+    SELECT r.source_role, s.source_code, MIN(s.source_concept_id) AS source_concept_id,
+           MIN(CASE WHEN t.concept_id <> 0 AND t.standard_concept = 'S'
+                         AND t.invalid_reason IS NULL
+                    THEN t.concept_id ELSE 0 END) AS target_concept_id,
+           MIN(t.domain_id) AS target_domain_id
+    FROM omop.source_to_concept_map s
+    JOIN etl.local_vocabulary r ON r.vocabulary_id = s.source_vocabulary_id
+    LEFT JOIN omop.concept t ON t.concept_id = s.target_concept_id
+    WHERE r.source_role IS NOT NULL AND s.invalid_reason IS NULL
+    GROUP BY r.source_role, s.source_code
+    HAVING COUNT(*) = 1
+),
 owned AS (
     SELECT l.event_table, l.route, l.value_target, x.measurement_concept_id AS concept_id,
            x.measurement_source_concept_id AS source_concept_id, x.value_as_concept_id,
-           v.item_num, v.value_code, v.value_text
+           v.item_num, v.ecp_code, v.value_code, v.value_text
     FROM naaccr.value_event l
     JOIN omop.measurement x ON x.measurement_id = l.event_id
     JOIN naaccr.naaccr_value v ON v.naaccr_value_id = l.naaccr_value_id
@@ -420,7 +436,7 @@ owned AS (
     UNION ALL
     SELECT l.event_table, l.route, l.value_target, x.observation_concept_id,
            x.observation_source_concept_id, x.value_as_concept_id, v.item_num,
-           v.value_code, v.value_text
+           v.ecp_code, v.value_code, v.value_text
     FROM naaccr.value_event l
     JOIN omop.observation x ON x.observation_id = l.event_id
     JOIN naaccr.naaccr_value v ON v.naaccr_value_id = l.naaccr_value_id
@@ -429,7 +445,11 @@ owned AS (
 expected AS (
     SELECT o.event_table, o.route, o.value_target, o.concept_id, o.source_concept_id,
            o.value_as_concept_id,
-           CASE WHEN o.item_num IS NULL THEN 'default_ecp_code'
+           CASE WHEN o.item_num IS NULL AND q.source_code IS NULL THEN 'default_ecp_code'
+                WHEN o.item_num IS NULL AND q.target_concept_id <> 0
+                     AND q.target_domain_id IN ('Measurement', 'Observation')
+                    THEN 'local_target'
+                WHEN o.item_num IS NULL THEN 'local_no_target'
                 WHEN m.item_num IS NULL THEN 'default_no_map'
                 WHEN m.concept_id = 0 THEN 'default_no_target'
                 WHEN m.target_domain_id IN ('Measurement', 'Observation') THEN 'target_domain'
@@ -438,19 +458,28 @@ expected AS (
                     THEN 'measurement'
                 WHEN m.concept_id <> 0 AND m.target_domain_id = 'Observation'
                     THEN 'observation'
+                WHEN q.target_concept_id <> 0 AND q.target_domain_id = 'Measurement'
+                    THEN 'measurement'
+                WHEN q.target_concept_id <> 0 AND q.target_domain_id = 'Observation'
+                    THEN 'observation'
                 WHEN NULLIF(TRIM(o.value_text), '') IS NOT NULL THEN 'observation'
                 ELSE 'measurement' END AS expected_table,
            CASE WHEN o.value_code IS NULL THEN 'none'
                 WHEN c.item_num IS NOT NULL THEN 'collision_suppressed'
-                WHEN vm.concept_id <> 0 THEN 'mapped'
+                WHEN COALESCE(vm.concept_id, a.target_concept_id) <> 0 THEN 'mapped'
                 ELSE 'unmapped' END AS expected_value_target,
-           m.concept_id AS map_concept_id, m.source_concept_id AS map_source_concept_id,
-           vm.concept_id AS value_map_concept_id
+           COALESCE(m.concept_id, q.target_concept_id) AS map_concept_id,
+           COALESCE(m.source_concept_id, q.source_concept_id) AS map_source_concept_id,
+           COALESCE(vm.concept_id, a.target_concept_id) AS value_map_concept_id
     FROM owned o
     LEFT JOIN naaccr.naaccr_concept_map m ON m.item_num = o.item_num
     LEFT JOIN naaccr.naaccr_value_concept_map vm
       ON vm.item_num = o.item_num AND vm.code = o.value_code
     LEFT JOIN collision c ON c.item_num = o.item_num AND c.code = o.value_code
+    LEFT JOIN local_map q
+      ON o.item_num IS NULL AND q.source_role = 'question' AND q.source_code = o.ecp_code
+    LEFT JOIN local_map a
+      ON o.item_num IS NULL AND a.source_role = 'answer' AND a.source_code = o.value_code
 ),
 mismatched AS (
     SELECT e.event_table
@@ -459,7 +488,7 @@ mismatched AS (
     WHERE e.route <> e.expected_route
        OR e.event_table <> e.expected_table
        OR e.value_target <> e.expected_value_target
-       OR e.concept_id <> CASE WHEN e.expected_route = 'target_domain'
+       OR e.concept_id <> CASE WHEN e.expected_route IN ('target_domain', 'local_target')
                                THEN e.map_concept_id ELSE k.unmapped END
        OR e.source_concept_id IS NULL
        OR e.source_concept_id <> COALESCE(e.map_source_concept_id, k.unmapped)
@@ -750,8 +779,10 @@ SELECT 'clinical_row_without_episode_event', 'reconciliation',
                 AND x.episode_event_field_concept_id = k.condition_field));
 
 -- coverage: unmapped inputs, each compared with its validate_thresholds.csv row.
+-- CKey (ecp_code) values with no standard target: no local question map, or one
+-- without a Measurement or Observation target.
 SELECT 'unmapped_ckey_values' AS check_name, 'coverage' AS category, COUNT(*) AS actual
-FROM naaccr.value_event WHERE route = 'default_ecp_code'
+FROM naaccr.value_event WHERE route IN ('default_ecp_code', 'local_no_target')
 UNION ALL
 SELECT 'unmapped_item_values', 'coverage', COUNT(*)
 FROM naaccr.value_event WHERE route IN ('default_no_map', 'default_no_target')
@@ -759,10 +790,11 @@ UNION ALL
 SELECT 'other_domain_item_values', 'coverage', COUNT(*)
 FROM naaccr.value_event WHERE route = 'default_other_domain'
 UNION ALL
--- Coded item_num values without a value target; CKey codes count above.
+-- Coded item_num values without a value target; CKey answers are reported below.
 SELECT 'unmapped_value_codes', 'coverage', COUNT(*)
 FROM naaccr.value_event
-WHERE value_target = 'unmapped' AND route <> 'default_ecp_code'
+WHERE value_target = 'unmapped'
+  AND route NOT IN ('default_ecp_code', 'local_target', 'local_no_target')
 UNION ALL
 SELECT 'unmapped_conditions', 'coverage', COUNT(*)
 FROM naaccr.group_condition WHERE condition_target IN ('no_map', 'no_target', 'other_domain')
@@ -840,3 +872,44 @@ SELECT 'unowned_omop_rows', 'report',
        + (SELECT COUNT(*) FROM omop.episode_event x
           WHERE NOT EXISTS (SELECT 1 FROM naaccr.person_episode l
                             WHERE l.episode_id = x.episode_id));
+
+-- report: per local vocabulary (`vocab load-local`), owned CKey rows whose code
+-- one of its question or answer maps matches, split by whether the map gave a
+-- standard target; and CKey answer codes left without a value target.
+WITH local_map AS (
+    SELECT r.source_role, s.source_code, MIN(r.vocabulary_id) AS vocabulary_id
+    FROM omop.source_to_concept_map s
+    JOIN etl.local_vocabulary r ON r.vocabulary_id = s.source_vocabulary_id
+    WHERE r.source_role IS NOT NULL AND s.invalid_reason IS NULL
+    GROUP BY r.source_role, s.source_code
+    HAVING COUNT(*) = 1
+),
+hit AS (
+    SELECT q.vocabulary_id, CASE WHEN l.route = 'local_target' THEN 1 ELSE 0 END AS resolved
+    FROM naaccr.value_event l
+    JOIN naaccr.naaccr_value v ON v.naaccr_value_id = l.naaccr_value_id
+    JOIN local_map q
+      ON v.item_num IS NULL AND q.source_role = 'question' AND q.source_code = v.ecp_code
+    UNION ALL
+    SELECT a.vocabulary_id, CASE WHEN l.value_target = 'mapped' THEN 1 ELSE 0 END
+    FROM naaccr.value_event l
+    JOIN naaccr.naaccr_value v ON v.naaccr_value_id = l.naaccr_value_id
+    JOIN local_map a
+      ON v.item_num IS NULL AND a.source_role = 'answer' AND a.source_code = v.value_code
+)
+SELECT 'local_' || r.source_role || 's_resolved:' || r.vocabulary_id AS check_name,
+       'report' AS category,
+       (SELECT COUNT(*) FROM hit h
+        WHERE h.vocabulary_id = r.vocabulary_id AND h.resolved = 1) AS actual
+FROM etl.local_vocabulary r
+WHERE r.source_role IS NOT NULL
+UNION ALL
+SELECT 'local_' || r.source_role || 's_unresolved:' || r.vocabulary_id, 'report',
+       (SELECT COUNT(*) FROM hit h WHERE h.vocabulary_id = r.vocabulary_id AND h.resolved = 0)
+FROM etl.local_vocabulary r
+WHERE r.source_role IS NOT NULL
+UNION ALL
+SELECT 'unmapped_ckey_answers', 'report', COUNT(*)
+FROM naaccr.value_event l
+JOIN naaccr.naaccr_value v ON v.naaccr_value_id = l.naaccr_value_id
+WHERE v.item_num IS NULL AND l.value_target = 'unmapped';

@@ -41,7 +41,7 @@ def test_sqlserver_splitter_removes_go_and_preserves_batches() -> None:
 def test_real_manifest_script_counts_are_pinned() -> None:
     expected = {
         "sqlite": {
-            "database/schemas/etl/ddl/sqlite/1_etl_sqlite_ddl.sql": (7, 2),
+            "database/schemas/etl/ddl/sqlite/1_etl_sqlite_ddl.sql": (8, 2),
             "database/schemas/intake/ddl/sqlite/1_intake_sqlite_ddl.sql": (11, 2),
             "database/schemas/omop/ddl/sqlite/1_OMOPCDM_sqlite_5.4_ddl.sql": (40, 2),
             "database/schemas/omop/ddl/sqlite/2_OMOPCDM_sqlite_5.4_primary_keys.sql": (0, 0),
@@ -53,28 +53,28 @@ def test_real_manifest_script_counts_are_pinned() -> None:
             # Bridge scripts hold one statement per unit in both dialects.
             "database/etl/sqlite/1_person_and_period.sql": (18, 0),
             "database/etl/sqlite/2_note.sql": (14, 0),
-            "database/etl/sqlite/3_measurement_observation.sql": (17, 0),
+            "database/etl/sqlite/3_measurement_observation.sql": (19, 0),
             "database/etl/sqlite/4_condition_and_episode.sql": (25, 0),
             # Validation scripts hold one read-only, row-returning statement per unit.
-            "database/etl/sqlite/9_validate.sql": (13, 0),
+            "database/etl/sqlite/9_validate.sql": (14, 0),
         },
         "sqlserver": {
-            "database/schemas/etl/ddl/sqlserver/1_etl_sqlserver_ddl.sql": (6, 6),
+            "database/schemas/etl/ddl/sqlserver/1_etl_sqlserver_ddl.sql": (7, 7),
             "database/schemas/intake/ddl/sqlserver/1_intake_sqlserver_ddl.sql": (8, 8),
             "database/schemas/omop/ddl/sqlserver/1_OMOPCDM_sqlserver_5.4_ddl.sql": (1, 0),
             "database/schemas/omop/ddl/sqlserver/2_OMOPCDM_sqlserver_5.4_primary_keys.sql": (1, 0),
             "database/schemas/omop/ddl/sqlserver/3_OMOPCDM_sqlserver_5.4_constraints.sql": (1, 0),
             "database/schemas/omop/ddl/sqlserver/4_OMOPCDM_sqlserver_5.4_indices.sql": (1, 0),
             "database/schemas/naaccr/ddl/sqlserver/0_naaccr_dictionary_sqlserver.sql": (24, 24),
-            "database/schemas/naaccr/ddl/sqlserver/1_naaccr_sqlserver_ddl.sql": (6, 6),
+            "database/schemas/naaccr/ddl/sqlserver/1_naaccr_sqlserver_ddl.sql": (7, 7),
             "database/schemas/naaccr/ddl/sqlserver/2_naaccr_concept_maps_sqlserver.sql": (8, 8),
             "database/schemas/naaccr/ddl/sqlserver/3_naaccr_report_version_sqlserver.sql": (5, 5),
             "database/schemas/sdc/ddl/sqlserver/1_sdc_sqlserver_ddl.sql": (13, 13),
             "database/etl/sqlserver/1_person_and_period.sql": (18, 18),
             "database/etl/sqlserver/2_note.sql": (14, 14),
-            "database/etl/sqlserver/3_measurement_observation.sql": (22, 22),
+            "database/etl/sqlserver/3_measurement_observation.sql": (24, 24),
             "database/etl/sqlserver/4_condition_and_episode.sql": (25, 25),
-            "database/etl/sqlserver/9_validate.sql": (13, 13),
+            "database/etl/sqlserver/9_validate.sql": (14, 14),
         },
     }
 

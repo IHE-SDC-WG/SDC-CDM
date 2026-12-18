@@ -280,7 +280,9 @@ never parsed for an item number. The row's table and concept slots follow its ro
 | `default_other_domain` | map target in any other domain | by value shape | `0` | map `source_concept_id` |
 | `default_no_target` | map row with `concept_id = 0` (local mint) | by value shape | `0` | map `source_concept_id` |
 | `default_no_map` | `item_num` with no map row | by value shape | `0` | `0` |
-| `default_ecp_code` | `ecp_code` only | by value shape | `0` | `0` |
+| `local_target` | `ecp_code` whose local question map has a standard `Measurement` or `Observation` target | that domain's table | map target | map source concept |
+| `local_no_target` | `ecp_code` whose local question map has any other target, or `0` | by value shape | `0` | map source concept |
+| `default_ecp_code` | `ecp_code` with no local question map | by value shape | `0` | `0` |
 
 "By value shape" means `observation` when the value carries non-blank `value_text`, otherwise
 `measurement`. Every `0` comes from the `unmapped` constant. `*_source_value` is the `ecp_code`
@@ -290,7 +292,7 @@ or the item number. `*_event_id` is the group's `note_id`, with the event field 
 
 | `naaccr_value` column | OMOP column | Rule |
 |---|---|---|
-| `value_code` | `value_as_concept_id` | the nonzero `naaccr_value_concept_map` target for `(item_num, value_code)`; NULL when the target is `0` or absent, or when `naaccr.value_code_collision` lists the pair (#100) |
+| `value_code` | `value_as_concept_id` | the nonzero `naaccr_value_concept_map` target for `(item_num, value_code)`; NULL when the target is `0` or absent, or when `naaccr.value_code_collision` lists the pair (#100). For an `ecp_code` row, the standard target of its local answer map |
 | `value_code`, else `value_text` | `value_source_value` | cut to 50 |
 | `value_num` | `value_as_number` | — |
 | `value_unit_source` | `unit_source_value` | cut to 50; `unit_concept_id` stays NULL |
@@ -304,6 +306,12 @@ By value shape, a CAP or NAACCR answer lands in these OMOP columns:
 | numeric (`value_num`) | `value_as_number` + `unit_source_value` | `value_as_number` + `unit_source_value` |
 | coded (`value_code`) | `value_as_concept_id` when mapped; the code in `value_source_value` | same |
 | text (`value_text`) | `value_source_value` only, when there is no code | `value_as_string`, and `value_source_value` when there is no code |
+
+Local maps come from `sdc-cdm vocab load-local` (see
+[`database/vocab/README.md`](vocab/README.md)): valid `omop.source_to_concept_map` rows of the
+vocabularies `etl.local_vocabulary` tags `question` (matched against the exact `ecp_code`) or
+`answer` (matched against the exact `value_code`). A code with more than one valid map for its
+role takes none. They never apply to `item_num` rows, so NAACCR maps keep precedence.
 
 CAP OBX segments that share an OBX-4 sub-ID are staged as one logical `naaccr_value`. The full
 OBX-3.1 question identifier is kept in `ecp_code`, and `item_num` stays NULL unless external
@@ -388,8 +396,8 @@ the counts:
 | `structural` | orphan `person_id`, episode, note-event, and `episode_event` targets on every row of the bridge-written tables; unknown concepts; orphan `note_report`, `value_event`, `group_condition`, `person_episode`, and period-derivation links; type, field, and constant slots of owned rows; standard, valid, routed-domain targets; route, table, value target, and both concept slots recomputed from the current maps and the #100 collision view, as scripts 3 and 4 derive them | `0` |
 | `provenance` | owned rows that cannot reach an `intake.inbound_message` (patient first message, period boundaries, note links, values, condition values, episode keys), owned rows whose person differs from their note's or group's, and owned episode events that name an unowned row or another person's row | `0` |
 | `reconciliation` | unversioned accessioned reports; selected reports without a note link, links to unselected reports, selected groups without exactly one note; patients without a person or period; selected values without a clinical row and rows for unselected values; site groups versus conditions; episode keys without an episode; owned rows without an episode event; `cdm_source` row count | `0` |
-| `coverage` | unmapped CKey values, unmapped and other-domain item values, coded item values without a value target, conditions without a Condition target, item numbers absent from their dictionary version | at most the `validate_thresholds.csv` row |
-| `report` | selected, historical, and accession-less reports; historical and excluded values; content-duplicate messages; one-day periods; #100 suppressions; truncated values; unowned OMOP rows | never fails |
+| `coverage` | CKey values without a standard target (`default_ecp_code`, `local_no_target`), unmapped and other-domain item values, coded item values without a value target, conditions without a Condition target, item numbers absent from their dictionary version | at most the `validate_thresholds.csv` row |
+| `report` | selected, historical, and accession-less reports; historical and excluded values; content-duplicate messages; one-day periods; #100 suppressions; truncated values; unowned OMOP rows; CKey answer codes without a value target; per local vocabulary, rows whose code it maps with and without a standard target (`local_questions_resolved:<vocabulary_id>` and so on) | never fails |
 
 The bridge owns the rows that its links name. These are persons with an `intake.patient` row,
 periods with a derivation row, notes in `sdc.note_report`, clinical rows in

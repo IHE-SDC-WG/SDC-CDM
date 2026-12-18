@@ -144,6 +144,8 @@ def test_validate_passes_and_reconciles_selected_historical_and_excluded_inputs(
             "collision_suppressed_values": 3,
             "truncated_values": 0,
             "unowned_omop_rows": 0,
+            # ckey-code and ckey-both; no local vocabulary is loaded.
+            "unmapped_ckey_answers": 2,
         }
         assert all(line[2:] == ("-", "INFO") for line in lines.values() if line[0] == "report")
         # Validation reads; only its run row is written.

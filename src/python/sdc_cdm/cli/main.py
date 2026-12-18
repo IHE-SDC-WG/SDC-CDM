@@ -33,6 +33,7 @@ from sdc_cdm.db.manifest import load_manifest
 from sdc_cdm.vocab.constants import resolve_constants
 from sdc_cdm.vocab.extract import inspect_extract
 from sdc_cdm.vocab.loader import load_vocab
+from sdc_cdm.vocab.local import PACKAGE_SPECS, load_local_vocab
 
 _Configure = Callable[[argparse.ArgumentParser], None]
 _Handler = Callable[[argparse.Namespace], int]
@@ -102,6 +103,22 @@ def _configure_vocab_check(parser: argparse.ArgumentParser) -> None:
     _configure_vocab_source(parser)
 
 
+def _configure_vocab_load_local(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--dir",
+        dest="package_dir",
+        type=Path,
+        required=True,
+        help="directory containing the local vocabulary's Athena-format files",
+    )
+    parser.add_argument(
+        "--delimiter",
+        choices=("tab", "comma"),
+        default="tab",
+        help="file delimiter (default: tab)",
+    )
+
+
 def _configure_constants_resolve(_parser: argparse.ArgumentParser) -> None:
     pass
 
@@ -132,6 +149,23 @@ def _run_vocab_check(args: argparse.Namespace) -> int:
     print("Athena extract is valid.")
     for spec in TABLE_SPECS:
         print(f"  {spec.file_name}: {counts[spec.table_name]} rows")
+    return 0
+
+
+def _run_vocab_load_local(args: argparse.Namespace) -> int:
+    with open_backend(args, read_only=False) as backend:
+        report = load_local_vocab(backend, args.package_dir, _delimiter(args.delimiter))
+    if report.already_loaded:
+        print("Local vocabulary already loaded from these files; nothing changed.")
+    else:
+        print("Local vocabulary load completed.")
+        for spec in PACKAGE_SPECS:
+            print(f"  {spec.table_name}: {report.row_counts[spec.table_name]} rows")
+    print("Local vocabularies:")
+    for vocabulary in report.vocabularies:
+        role = f", {vocabulary.source_role} codes" if vocabulary.source_role else ""
+        print(f"  {vocabulary.vocabulary_id}: "
+              f"{vocabulary.vocabulary_version or '(not supplied)'}{role}")
     return 0
 
 
@@ -184,6 +218,12 @@ _VERBS: tuple[tuple[tuple[str, ...], str, _Configure, _Handler], ...] = (
         "validate and count an Athena extract",
         _configure_vocab_check,
         _run_vocab_check,
+    ),
+    (
+        ("vocab", "load-local"),
+        "append a local vocabulary to a loaded Athena vocabulary",
+        _configure_vocab_load_local,
+        _run_vocab_load_local,
     ),
     (
         ("constants", "resolve"),

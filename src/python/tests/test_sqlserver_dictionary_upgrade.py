@@ -24,6 +24,7 @@ DICTIONARY_TABLES = {
     "staging_table_row", "schema_involved_table",
 }
 CHANGED_DDL = {
+    "1_etl_sqlserver_ddl.sql",
     "1_intake_sqlserver_ddl.sql", "0_naaccr_dictionary_sqlserver.sql",
     "1_naaccr_sqlserver_ddl.sql", "2_naaccr_concept_maps_sqlserver.sql",
 }
@@ -141,6 +142,13 @@ def test_sqlserver_dictionary_build_and_rebuild(mode: str, tmp_path: Path) -> No
 
         flagless = BuildRunner(load_manifest(), backend)
         assert all(action.status is BuildStatus.SKIPPED for action in flagless.run())
+        # Fresh or upgraded, the bridge may write the local-vocabulary routes.
+        assert backend.fetch_one(
+            "SELECT COUNT(*) FROM sys.check_constraints "
+            "WHERE parent_object_id = OBJECT_ID(N'naaccr.value_event') "
+            "AND name = N'CK_value_event_route' AND definition LIKE N'%local_no_target%'"
+        )[0] == 1
+        assert backend.fetch_one("SELECT OBJECT_ID(N'etl.local_vocabulary', N'U')")[0] is not None
         # Bridge-generated keys keep IDENTITY whether built fresh or upgraded.
         assert backend.fetch_one(
             "SELECT OBJECTPROPERTY(OBJECT_ID(N'omop.note'), 'TableHasIdentity')"
