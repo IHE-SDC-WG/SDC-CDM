@@ -29,6 +29,21 @@ jobs:
       - name: Run Python tests
         run: python -m pytest -ra
 
+  notebooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install notebook dependencies
+        # Editable: the CLI resolves database/ relative to the package.
+        run: python -m pip install -e ".[notebooks]"
+      - name: Execute the notebooks in order
+        working-directory: notebooks
+        run: jupyter execute --timeout=600 01_quickstart.ipynb 02_provenance_walk.ipynb 03_concept_map_coverage.ipynb
+
   csharp-sdc:
     runs-on: ubuntu-latest
     steps:

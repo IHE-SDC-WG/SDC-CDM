@@ -1149,6 +1149,12 @@ re-vendoring, `FindTemplateItem`. It lands as four children:
 | 6.3 | #159 | re-vendor the OMOP DDL; after 6.2 because both touch the manifest and the script pins |
 | 6.4 | #160 | the three recreated notebooks, `python_cdm_utils/` deleted, notebook CI |
 
+6.4 decided its demo source: the pipeline cannot run offline from Athena or `dict fetch`, so the
+notebooks load the synthetic vocabulary committed under `sample_data/demo-vocab/` (byte-checked
+against the test fixture writer) and the dictionary fixture in
+`sample_data/test-fixtures/naaccr-dict/csv/`. `notebooks/public/index.html` was removed rather than
+fixed; `serve_db.py` and Datasette Lite remain the browser view.
+
 6.1, 6.2, and 6.4 are independent. The "four known drift points" are the Doc drift bullets
 other than the roadmap: the ECP mapping document, the EXP-01 claim, the
 `SCHEMA_ARCHITECTURE.md` contracts, and the removed-dialect claims. Note `TEST_PLAN.md` is *not* first touched here — see "Test

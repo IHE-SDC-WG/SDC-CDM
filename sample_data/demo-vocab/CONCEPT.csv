@@ -1,0 +1,46 @@
+CONCEPT_ID	CONCEPT_NAME	DOMAIN_ID	VOCABULARY_ID	CONCEPT_CLASS_ID	STANDARD_CONCEPT	CONCEPT_CODE	VALID_START_DATE	VALID_END_DATE	INVALID_REASON
+0	Unknown	Metadata	None	Undefined	S	No matching concept	19700101	20991231	
+1	Metadata domain	Metadata	None	Undefined	S	1	19700101	20991231	
+2	Type Concept domain	Metadata	None	Undefined	S	2	19700101	20991231	
+3	None vocabulary	Metadata	None	Undefined	S	3	19700101	20991231	
+4	Type Concept vocabulary	Metadata	None	Undefined	S	4	19700101	20991231	
+5	CDM vocabulary	Metadata	None	Undefined	S	5	19700101	20991231	
+6	Undefined concept class	Metadata	None	Undefined	S	6	19700101	20991231	
+7	Type Concept class	Metadata	None	Undefined	S	7	19700101	20991231	
+8	Field concept class	Metadata	None	Undefined	S	8	19700101	20991231	
+9	Is a relationship	Metadata	None	Undefined	S	9	19700101	20991231	
+10	Gender domain	Metadata	None	Undefined	S	10	19700101	20991231	
+11	Gender vocabulary	Metadata	None	Undefined	S	11	19700101	20991231	
+12	Gender concept class	Metadata	None	Undefined	S	12	19700101	20991231	
+13	Observation domain	Metadata	None	Undefined	S	13	19700101	20991231	
+14	Measurement Value domain	Metadata	None	Undefined	S	14	19700101	20991231	
+15	Vocabulary class	Metadata	None	Undefined	S	15	19700101	20991231	
+16	Concept Class class	Metadata	None	Undefined	S	16	19700101	20991231	
+22	CDM concept class	Metadata	None	Undefined	S	22	19700101	20991231	
+23	Measurement domain	Metadata	None	Undefined	S	23	19700101	20991231	
+24	Condition domain	Metadata	None	Undefined	S	24	19700101	20991231	
+25	Episode domain	Metadata	None	Undefined	S	25	19700101	20991231	
+26	Episode vocabulary	Metadata	None	Undefined	S	26	19700101	20991231	
+27	Episode of Care concept class	Metadata	None	Undefined	S	27	19700101	20991231	
+17	NAACCR item class	Metadata	None	Undefined	S	17	19700101	20991231	
+18	NAACCR value class	Metadata	None	Undefined	S	18	19700101	20991231	
+19	NAACCR vocabulary	Metadata	None	Undefined	S	19	19700101	20991231	
+20	Maps to relationship	Metadata	None	Undefined	S	20	19700101	20991231	
+21	Mapped from relationship	Metadata	None	Undefined	S	21	19700101	20991231	
+9001	ER observation target	Observation	CDM	Field	S	9001	19700101	20991231	
+9002	Stage value target A	Meas Value	CDM	Field	S	9002	19700101	20991231	
+9003	Stage value target B	Meas Value	CDM	Field	S	9003	19700101	20991231	
+9004	Stage group measurement target	Measurement	CDM	Field	S	9004	19700101	20991231	
+9005	Primary site condition target	Condition	CDM	Field	S	9005	19700101	20991231	
+9101	ER NAACCR source	Observation	NAACCR	NAACCR Item		3827	19700101	20991231	
+9102	Stage NAACCR source	Meas Value	NAACCR	NAACCR Value		3605@1	19700101	20991231	
+32817	EHR	Type Concept	Type Concept	Type Concept	S	OMOP4976890	19700101	20991231	
+32879	"Registry	canonical"	Type Concept	Type Concept	Type Concept	S	OMOP4976952	19700101	20991231	
+1147156	note.note_id	Metadata	CDM	Field	S	CDM212	19700101	20991231	
+1147127	condition_occurrence.condition_occurrence_id	Metadata	CDM	Field	S	CDM183	19700101	20991231	
+1147138	measurement.measurement_id	Metadata	CDM	Field	S	CDM194	19700101	20991231	
+1147165	observation.observation_id	Metadata	CDM	Field	S	CDM221	19700101	20991231	
+32533	Disease Episode	Episode	Episode	Episode of Care	S	OMOP4822254	19700101	20991231	
+756265	OMOP CDM Version 5.4.0	Metadata	CDM	CDM	S	CDM v5.4.0	19700101	20991231	
+8507	Male	Gender	Gender	Gender	S	M	19700101	20991231	
+8532	Female	Gender	Gender	Gender	S	F	19700101	20991231	
