@@ -469,7 +469,7 @@ CREATE TABLE IF NOT EXISTS naaccr.value_event (
     event_id INTEGER NOT NULL,
     route TEXT NOT NULL CHECK (route IN (
         'target_domain', 'default_ecp_code', 'default_no_map',
-        'default_no_target', 'default_other_domain'
+        'default_no_target', 'default_other_domain', 'local_target', 'local_no_target'
     )),
     value_target TEXT NOT NULL CHECK (value_target IN (
         'none', 'mapped', 'unmapped', 'collision_suppressed'

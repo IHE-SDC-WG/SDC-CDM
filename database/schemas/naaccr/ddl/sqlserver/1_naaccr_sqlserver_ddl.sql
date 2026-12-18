@@ -85,11 +85,29 @@ BEGIN
     CONSTRAINT CK_value_event_table CHECK (event_table IN ('measurement', 'observation')),
     CONSTRAINT CK_value_event_route CHECK (route IN (
       'target_domain', 'default_ecp_code', 'default_no_map',
-      'default_no_target', 'default_other_domain'
+      'default_no_target', 'default_other_domain', 'local_target', 'local_no_target'
     )),
     CONSTRAINT CK_value_event_value_target CHECK (value_target IN (
       'none', 'mapped', 'unmapped', 'collision_suppressed'
     ))
   );
+END
+GO
+
+-- Upgrade: a value_event created before the local-vocabulary routes keeps the
+-- old route check; replace it so the bridge can write local_target and
+-- local_no_target.
+IF EXISTS (
+    SELECT 1 FROM sys.check_constraints
+    WHERE parent_object_id = OBJECT_ID(N'naaccr.value_event')
+      AND name = N'CK_value_event_route'
+      AND definition NOT LIKE N'%local_no_target%'
+)
+BEGIN
+  ALTER TABLE naaccr.value_event DROP CONSTRAINT CK_value_event_route;
+  ALTER TABLE naaccr.value_event WITH CHECK ADD CONSTRAINT CK_value_event_route CHECK (route IN (
+    'target_domain', 'default_ecp_code', 'default_no_map',
+    'default_no_target', 'default_other_domain', 'local_target', 'local_no_target'
+  ));
 END
 GO

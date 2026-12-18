@@ -33,6 +33,7 @@ def test_expected_commands_are_registered() -> None:
         "ssdi fetch",
         "vocab load",
         "vocab check",
+        "vocab load-local",
         "constants resolve",
         "maps build",
         "maps coverage",

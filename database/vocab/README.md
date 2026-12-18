@@ -51,7 +51,7 @@ VOCABULARY.csv
 
 Athena uses tab-delimited data despite the `.csv` file extension. The loader
 expects tabs by default. `SOURCE_TO_CONCEPT_MAP.csv` is not part of this
-nine-table load.
+nine-table load; a local vocabulary can supply one (see below).
 
 ## Validate the Extract
 
@@ -153,3 +153,64 @@ The load runs in a transaction, checks source and database row counts, verifies
 the tracked vocabulary/code pairs, checks vocabulary references, and reports
 the loaded versions from `VOCABULARY.csv`. Constant resolution fails without
 modifying `etl.concept_constant` if any tracked pair is missing or ambiguous.
+
+## Add a Local Vocabulary
+
+A site can append its own licensed vocabulary (for example, a licensed eCP
+vocabulary) on top of a loaded Athena vocabulary. The bridge then resolves the
+question and answer codes that HL7 OBX segments carry (`naaccr_value.ecp_code`
+and `value_code`) through it. Nothing from such a vocabulary belongs in this
+repository: keep the files outside it, as with Athena files.
+
+```bash
+python -m sdc_cdm vocab load-local \
+  --dialect sqlite \
+  --db quickstart.db \
+  --dir /path/to/local-vocabulary
+```
+
+Run it after `vocab load` and before the bridge. The directory holds
+tab-delimited, Athena-shaped files with Athena headers:
+
+| File | Required | Content |
+|---|---|---|
+| `VOCABULARY.csv` | yes | one row per new vocabulary; `vocabulary_version` is recorded |
+| `CONCEPT_CLASS.csv` | no | new concept classes only |
+| `CONCEPT.csv` | no | new concepts, each in a vocabulary of this package |
+| `CONCEPT_RELATIONSHIP.csv` | no | new relationships; a row may start at an existing Athena concept |
+| `SOURCE_TO_CONCEPT_MAP.csv` | no | the OMOP CDM table: exact message code → source and target concept |
+| `LOCAL_SOURCE_ROLE.csv` | with maps | `SOURCE_VOCABULARY_ID`, `SOURCE_ROLE`: which code a map vocabulary matches |
+
+`LOCAL_SOURCE_ROLE.csv` is the one SDC-CDM addition. OMOP's
+`source_to_concept_map` has no column saying whether a code is a question or an
+answer, so give questions and answers separate source vocabularies and tag
+each `question` (matched against `ecp_code`) or `answer` (matched against
+`value_code`). The same code string may then map differently in each role.
+
+Every check runs before anything is written, and one failure loads nothing:
+
+- New concept IDs must be from 2,000,000,000 to 2,099,999,999. IDs from
+  2,100,000,000 up belong to the `NAACCR_LOCAL` concepts that `maps build`
+  allocates.
+- New concept IDs, vocabularies, concept classes, and relationships must not
+  already exist.
+- Relationship and map targets must exist and be valid. `Maps to` and
+  `Maps to value` targets and nonzero map targets must be standard concepts.
+  A map target of `0` records a known code with no target.
+- Each valid map must be the only one for its code and role, across every
+  loaded local vocabulary. Map codes must be ASCII, at most 50 characters.
+
+Loading the same files again changes nothing. Loading different files for an
+already loaded vocabulary is refused; load the new package into a fresh
+vocabulary target. Loaded packages are listed in `etl.local_vocabulary`.
+
+The bridge consults local maps only for `ecp_code` values, which no NAACCR map
+applies to, so NAACCR results never change and the bridge's output is unchanged
+until a loaded code matches. A matched question sets the row's
+`*_source_concept_id` and, for a standard `Measurement` or `Observation` target,
+its `*_concept_id` and table (route `local_target`); any other target leaves `0`
+(route `local_no_target`). A matched answer with a standard target sets
+`value_as_concept_id`. Rerun `sdc-cdm bridge` after loading. `sdc-cdm validate`
+reports resolved and unresolved counts for each local vocabulary;
+`validate_thresholds.csv` stays the no-local-vocabulary fixture baseline, so
+supply your own thresholds with `--seed-dir`.
