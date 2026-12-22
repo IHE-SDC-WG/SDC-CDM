@@ -28,6 +28,14 @@ python -m sdc_cdm build --dialect sqlite --db out/demo.db
 python -m sdc_cdm build --dialect sqlite --db out/demo.db --list
 ```
 
+To use the CLI without a checkout, install a wheel. It contains the DDL, bridge SQL, and seed files:
+
+```bash
+python -m pip install "sdc-cdm @ git+https://github.com/IHE-SDC-WG/SDC-CDM.git"
+```
+
+From a wheel, `dict fetch` and `ssdi fetch` write to `out-egs/` in the working directory.
+
 The SQLite build creates `out/demo.db` as the control database and five sibling files named
 `demo.etl.db`, `demo.intake.db`, `demo.omop.db`, `demo.naaccr.db`, and `demo.sdc.db`. The second
 build reads `etl.schema_migration` and skips every unchanged file.

@@ -34,7 +34,7 @@ def configure_dict_fetch(parser: argparse.ArgumentParser) -> None:
         "--csv-dir",
         type=Path,
         default=DEFAULT_CSV_DIR,
-        help="CSV directory (default: repository out-egs)",
+        help="CSV directory (default: out-egs in the checkout, or in the working directory for a wheel install)",
     )
 
 
@@ -80,7 +80,7 @@ def configure_ssdi_fetch(parser: argparse.ArgumentParser) -> None:
         "--csv-dir",
         type=Path,
         default=DEFAULT_CSV_DIR,
-        help="CSV directory (default: repository out-egs)",
+        help="CSV directory (default: out-egs in the checkout, or in the working directory for a wheel install)",
     )
 
 
@@ -111,7 +111,7 @@ def configure_dict_load(parser: argparse.ArgumentParser) -> None:
         "--csv-dir",
         type=Path,
         default=DEFAULT_CSV_DIR,
-        help="CSV directory (default: repository out-egs)",
+        help="CSV directory (default: out-egs in the checkout, or in the working directory for a wheel install)",
     )
 
 

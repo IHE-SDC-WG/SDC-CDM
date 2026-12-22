@@ -1,6 +1,6 @@
 [build-system]
-requires = ["setuptools>=77"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
 
 [project]
 name = "sdc-cdm"
@@ -19,8 +19,28 @@ notebooks = ["nbclient>=0.10,<1", "ipykernel>=6,<8"]
 [project.scripts]
 sdc-cdm = "sdc_cdm.cli.main:main"
 
-[tool.setuptools.packages.find]
-where = ["src/python"]
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/python/sdc_cdm"]
+
+# Files the CLI reads at run time. Listed one by one so that Athena files placed in
+# database/vocab/ can never be packaged.
+[tool.hatch.build.targets.wheel.force-include]
+"database/manifest.json" = "sdc_cdm/_data/database/manifest.json"
+"database/etl" = "sdc_cdm/_data/database/etl"
+"database/schemas" = "sdc_cdm/_data/database/schemas"
+"database/seed" = "sdc_cdm/_data/database/seed"
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+    "src/python/sdc_cdm",
+    "database/manifest.json",
+    "database/etl",
+    "database/schemas",
+    "database/seed",
+]
 
 [tool.pytest.ini_options]
 pythonpath = ["src/python"]
