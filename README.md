@@ -132,6 +132,28 @@ python -m sdc_cdm intake load --dialect sqlite --db out/demo.db --algorithm eod_
 - `bridge` needs a birth year for each patient and a full date of diagnosis, first contact, or last
   contact for each tumor.
 
+### Try it with synthetic files
+
+An opt-in suite loads two published synthetic files of 1,000 tumors each, compares every item with
+the database, and runs the bridge on SQLite. It is not part of CI. Fetching the dictionary needs a
+[SEER\*API key](database/schemas/naaccr/DICTIONARY_LOAD.md).
+
+```bash
+sample_data/fetch-naaccr-xml-samples.sh
+python -m sdc_cdm dict fetch --dialect sqlite --version 25 --staging-version 3.2 --csv-dir out-egs
+python -m sdc_cdm ssdi fetch --dialect sqlite --naaccr-version 25 --staging-version 3.2 \
+  --csv-dir out-egs
+python -m pytest -m synthetic
+```
+
+It ends with counts per file, diagnostics by code, unmapped inputs, and the slowest step. The tests
+skip if the files or the dictionary are missing.
+
+- `SDC_CDM_DICTIONARY_DIR` names another dictionary directory. The default is `out-egs/`.
+- `SDC_CDM_NAACCR_XML` names your own file, which is then loaded instead of the samples. Failures name
+  tumors by position and items by number, never by value. The database is temporary and is deleted
+  when the run ends.
+
 ## OMOP bridge
 
 The bridge derives stock OMOP rows from the loaded `naaccr` and `sdc` data. It runs the ordered

@@ -160,6 +160,9 @@ JOIN etl.concept_constant observation_type
   ON observation_type.constant_name = 'observation_type_registry'
 JOIN etl.concept_constant field ON field.constant_name = 'field_note_note_id';
 
+-- The lookups below run once per value; without this they scan every row each time.
+CREATE UNIQUE INDEX temp.bridge_event_value ON bridge_event (naaccr_value_id);
+
 SELECT 'naaccr.naaccr_value ' || naaccr_value_id || ' (sdc_report ' || sdc_report_id
        || '): no day-precision clinical date' AS message
 FROM temp.bridge_event
@@ -314,6 +317,8 @@ SELECT naaccr_value_id,
                                WHERE name = 'observation'), 0)) END
            + ROW_NUMBER() OVER (PARTITION BY event_table ORDER BY naaccr_value_id) AS event_id
 FROM temp.bridge_event WHERE event_id IS NULL;
+
+CREATE UNIQUE INDEX temp.bridge_new_event_value ON bridge_new_event (naaccr_value_id);
 
 UPDATE temp.bridge_event
 SET event_id = (SELECT n.event_id FROM temp.bridge_new_event n

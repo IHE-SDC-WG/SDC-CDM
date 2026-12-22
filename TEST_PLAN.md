@@ -322,6 +322,23 @@ Fixtures: `sample_data/naaccr_xml/*.xml`, with item definitions from
 - [x] **IMP-NXML-04** A changed resend of a tumor becomes an unselected report version.
   `test_changed_resend_is_an_unselected_version`.
 
+#### Opt-in: synthetic files at volume
+
+These are not CI-gated. Run them with `python -m pytest -m synthetic` after fetching the files and
+the dictionary (see the README); otherwise they skip. They cover two 1,000-tumor NAACCR 25 files, or
+the file named by `SDC_CDM_NAACCR_XML`, on SQLite. Tests are in
+`synthetic/test_synthetic_naaccr_xml.py`, which reads the expected rows without the parser.
+
+- [x] **IMP-NXML-SYN-01** Every `Patient` and `Tumor` in the file has its patient, envelope, and
+  episode key. `test_every_patient_and_tumor_loads`.
+- [x] **IMP-NXML-SYN-02** Every `Item` is a row with exactly the file's value, a withheld
+  confidential item, or an unknown or retired item with a diagnostic.
+  `test_every_item_is_a_matching_row_or_a_diagnostic`.
+- [x] **IMP-NXML-SYN-03** Loading the same file again adds no rows.
+  `test_loading_the_same_file_twice_adds_no_rows`.
+- [x] **IMP-NXML-SYN-04** The bridge runs, a second run changes nothing, and every `validate` check
+  passes except coverage, which is printed. `test_bridge_runs_and_reruns`.
+
 ### 1.5 CCDA — *(roadmap-blocked: importer not implemented)*
 
 - [ ] **IMP-CCDA-01** *(roadmap-blocked)* Import a CCDA document; patient + report + answers assertions

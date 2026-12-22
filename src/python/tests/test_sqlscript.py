@@ -48,13 +48,13 @@ def test_real_manifest_script_counts_are_pinned() -> None:
             "database/schemas/omop/ddl/sqlite/3_OMOPCDM_sqlite_5.4_constraints.sql": (0, 0),
             "database/schemas/omop/ddl/sqlite/4_OMOPCDM_sqlite_5.4_indices.sql": (70, 0),
             "database/schemas/naaccr/ddl/sqlite/1_naaccr_sqlite_ddl.sql": (38, 2),
-            "database/schemas/naaccr/ddl/sqlite/3_naaccr_report_version_sqlite.sql": (7, 2),
+            "database/schemas/naaccr/ddl/sqlite/3_naaccr_report_version_sqlite.sql": (8, 2),
             "database/schemas/sdc/ddl/sqlite/1_sdc_sqlite_ddl.sql": (16, 2),
             # Bridge scripts hold one statement per unit in both dialects.
             "database/etl/sqlite/1_person_and_period.sql": (18, 0),
             "database/etl/sqlite/2_note.sql": (14, 0),
-            "database/etl/sqlite/3_measurement_observation.sql": (19, 0),
-            "database/etl/sqlite/4_condition_and_episode.sql": (25, 0),
+            "database/etl/sqlite/3_measurement_observation.sql": (21, 0),
+            "database/etl/sqlite/4_condition_and_episode.sql": (27, 0),
             # Validation scripts hold one read-only, row-returning statement per unit.
             "database/etl/sqlite/9_validate.sql": (14, 0),
         },

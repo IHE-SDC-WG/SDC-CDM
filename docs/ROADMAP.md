@@ -71,10 +71,10 @@ and #6.
 
 ### NAACCR XML
 
-**Today:** `intake ingest` accepts NAACCR XML, one envelope per tumor (#151). `IMP-NXML-01..02` pass.
+**Today:** `intake ingest` accepts NAACCR XML, one envelope per tumor (#151). `IMP-NXML-01..04` pass,
+and an opt-in suite runs two published 1,000-tumor synthetic files (#152).
 
-**Adds:** an opt-in suite over published synthetic files at realistic volume (#152), and superseding
-many changed abstracts in one step. Registries resend abstracts routinely, and today each changed one
+**Adds:** superseding many changed abstracts in one step. Registries resend abstracts routinely, and today each changed one
 needs its own `reports supersede`.
 
 ### CCDA

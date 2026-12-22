@@ -24,6 +24,7 @@ storage/
 *.db
 
 out-egs
+sample_data/naaccr_xml/synthetic/
 tmp/
 
 .fake
