@@ -155,6 +155,15 @@ If any SSDI CSV is present, `dict load` requires the complete 12-file SSDI set, 
 when none is present. The loader validates CSV headers, target columns, agreement between the two
 generation stamps, and every `schema_item.item_num` before opening its transaction.
 
+`schema_item_code.csv` keeps every row SEER\*API returns, including rows with a blank code that say
+when an item may be left blank ("Must be blank if diagnosis year is before 2021"). Those define no
+code, so the loader skips them.
+
+SEER publishes one staging version per NAACCR year: `eod_public` 3.2 for 2025 and 3.3 for 2026. As
+of December 2026, 3.3 uses items 1176, 1178, and 1179, which SEER's NAACCR 25 dictionary does not
+have, so the default pairing of dictionary 25 with staging 3.3 fails the check above. Pass
+`--staging-version 3.2` to both fetch commands for a NAACCR 25 generation.
+
 Within one transaction it resolves the version row, demotes the previous current row for that
 algorithm, clears the selected generation child-first, loads item definitions before staging
 membership, and checks foreign keys before commit. Repeating the same load replaces that generation
