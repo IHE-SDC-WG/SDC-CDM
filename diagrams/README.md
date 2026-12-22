@@ -13,8 +13,8 @@ The directory name predates the `intake` and `etl` schemas and is retained to av
 | --- | --- |
 | [`three-schema-data-flow.mmd`](three-schema/three-schema-data-flow.mmd) | High-level clinical data flow through the three core schemas, with `intake` and `etl` as supporting context. Start here. |
 | [`three-schema-overview.mmd`](three-schema/three-schema-overview.mmd) | Entity-relationship orientation map across all five schemas. Key tables only. |
-| [`naaccr.mmd`](three-schema/naaccr.mmd) | All 15 `naaccr` tables: versioned dictionary, staging catalog, concept maps, captured values. |
-| [`sdc.mmd`](three-schema/sdc.mmd) | All 9 `sdc` tables: form design, template instances, `sdc_report`, `sdc_form_answer`. |
+| [`naaccr.mmd`](three-schema/naaccr.mmd) | All 24 `naaccr` tables: versioned dictionary, staging catalog, concept maps, captured values, report versions, bridge provenance. |
+| [`sdc.mmd`](three-schema/sdc.mmd) | All 10 `sdc` tables: form design, template instances, `sdc_report`, `sdc_form_answer`, note links, specimens. |
 | [`naaccr-sdc-to-omop-bridge.mmd`](three-schema/naaccr-sdc-to-omop-bridge.mmd) | The `naaccr` + `sdc` → stock OMOP transform: what it reads, what it writes, and the guards. |
 
 ## `original-omop/` — upstream reference
