@@ -23,10 +23,10 @@ public class SdcXmlImporterTests
             "SELECT sdc_form_design_sdcid, lineage, version, form_title " + "FROM sdc.template_sdc";
         using var reader = command.ExecuteReader();
         Assert.True(reader.Read());
-        Assert.Equal("Breast.Invasive.Res.189_4.002.001.REL_sdcFDF", reader.GetString(0));
-        Assert.Equal("Breast.Invasive.Res.189", reader.GetString(1));
-        Assert.Equal("4.002.001.REL", reader.GetString(2));
-        Assert.Equal("INVASIVE CARCINOMA OF THE BREAST: Resection", reader.GetString(3));
+        Assert.Equal("Example.Orchard.Survey.1_1.000.000.TEST_sdcFDF", reader.GetString(0));
+        Assert.Equal("Example.Orchard.Survey.1", reader.GetString(1));
+        Assert.Equal("1.000.000.TEST", reader.GetString(2));
+        Assert.Equal("ORCHARD SURVEY: Example", reader.GetString(3));
 
         using var instanceCommand = store.GetConnection().CreateCommand();
         instanceCommand.CommandText =
@@ -34,8 +34,8 @@ public class SdcXmlImporterTests
             + "FROM sdc.template_instance";
         using var instanceReader = instanceCommand.ExecuteReader();
         Assert.True(instanceReader.Read());
-        Assert.Equal("f1076104-28b1-4dca-87e9-d8e0b77f8219", instanceReader.GetString(0));
-        Assert.Equal("2023-12-15T14:11:27", instanceReader.GetString(1));
+        Assert.Equal("00000000-0000-4000-8000-000000000001", instanceReader.GetString(0));
+        Assert.Equal("2025-01-15T09:30:00", instanceReader.GetString(1));
     }
 
     [Fact]
@@ -80,21 +80,21 @@ public class SdcXmlImporterTests
         using var integerCommand = store.GetConnection().CreateCommand();
         integerCommand.CommandText =
             "SELECT response_int, datatype FROM sdc.sdc_form_answer "
-            + "WHERE list_item_id = 'LI_40253'";
+            + "WHERE list_item_id = 'LI_281'";
         using var integerReader = integerCommand.ExecuteReader();
         Assert.True(integerReader.Read());
-        Assert.Equal(1L, integerReader.GetInt64(0));
+        Assert.Equal(4L, integerReader.GetInt64(0));
         Assert.Equal("integer", integerReader.GetString(1));
 
         using var stringCommand = store.GetConnection().CreateCommand();
         stringCommand.CommandText =
             "SELECT response, response_string, units, datatype FROM sdc.sdc_form_answer "
-            + "WHERE question_sdcid = 'Q_16451'";
+            + "WHERE question_sdcid = 'Q_291'";
         using var stringReader = stringCommand.ExecuteReader();
         Assert.True(stringReader.Read());
-        Assert.Equal("10", stringReader.GetString(0));
-        Assert.Equal("10", stringReader.GetString(1));
-        Assert.Equal("mm", stringReader.GetString(2));
+        Assert.Equal("25", stringReader.GetString(0));
+        Assert.Equal("25", stringReader.GetString(1));
+        Assert.Equal("dm", stringReader.GetString(2));
         Assert.Equal("string", stringReader.GetString(3));
     }
 
@@ -117,10 +117,10 @@ public class SdcXmlImporterTests
             )
         );
         Assert.Equal(
-            "1",
+            "4",
             ScalarValue(
                 store,
-                "SELECT response FROM sdc.sdc_form_answer WHERE list_item_id = 'LI_40253'"
+                "SELECT response FROM sdc.sdc_form_answer WHERE list_item_id = 'LI_281'"
             )
         );
     }
@@ -266,7 +266,7 @@ public class SdcXmlImporterTests
 
     private static XElement LoadSubmission()
     {
-        string path = Path.Combine(AppContext.BaseDirectory, "TestData", "SDC_Form.xml");
+        string path = Path.Combine(AppContext.BaseDirectory, "TestData", "synthetic-sdc-form.xml");
         return XElement.Load(path);
     }
 

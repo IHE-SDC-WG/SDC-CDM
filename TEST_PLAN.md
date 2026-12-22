@@ -56,8 +56,7 @@ sample_data/         single source of truth for fixtures (see Cleanup)
 - Python database tests build a fresh throwaway SQLite control database through the manifest;
   no test depends on another test's database.
 - C# SDC tests use a fresh in-memory `SdcSqliteStore`.
-- Fixtures should live in `sample_data/` only. The remaining C# test fixture copy is tracked by
-  CLEAN-01 below.
+- Fixtures live in `sample_data/` only. CAP templates and forms may not be added; see `NOTICE.md`.
 - Import tests must assert on **row contents**, not just "ran without throwing" — the
   focused SDC importer tests are the floor, not the bar.
 - Each ETL test that mutates state gets a matching **idempotency** test (run twice,
@@ -273,7 +272,8 @@ same canonical NAACCR + SDC shape):
 
 ### 1.3 SDC XML form submissions — `XmlFormImporter.ProcessXmlForm`
 
-Fixtures: `sample_data/sdc_xml/ADRENAL_GLAND.xml`, templates in `sample_data/sdc_templates/`
+Fixtures: the invented form `sample_data/test-fixtures/synthetic-sdc-form.xml`, templates in
+`sample_data/sdc_templates/`
 
 > The importer hand-parses SDC XML with `XElement` and handles a tested subset of the SDC
 > item model. Section 7 proposes a broader differential test against the official IHE SDC
@@ -292,7 +292,7 @@ Fixtures: `sample_data/sdc_xml/ADRENAL_GLAND.xml`, templates in `sample_data/sdc
 
 #### CAP template row-data CSV
 
-- [x] **IMP-SDC-CSV-01** Re-importing `TemplateHistory-small.csv` preserves both item row IDs,
+- [x] **IMP-SDC-CSV-01** Re-importing `synthetic-template-rows.csv` preserves both item row IDs,
   the parent link, and the item count.
 - [x] **IMP-SDC-CSV-02** A child-only import attaches to an existing parent in the same
   template. If historical rows share that CKey, it uses the lowest matching row ID.
@@ -331,7 +331,7 @@ Phase 4.
   the expected rows remain frozen under `contracts/golden/`.)*
 - [ ] **NAACCR-02** *(roadmap-blocked; from FHIR)* Importing the CPDS bundle for the same case yields
   equivalent `naaccr_value` rows to NAACCR-01 where items overlap.
-- [ ] **NAACCR-03** *(from SDC XML; out of scope)* Importing `ADRENAL_GLAND.xml` retains CAP
+- [ ] **NAACCR-03** *(from SDC XML; out of scope)* Importing a CAP form submission retains CAP
   question identifiers such as `2129.1000043` in `ecp_code`. CKey-to-NAACCR mapping belongs
   outside this project, so no crosswalk, mapping seed, or mapping fixture is added here;
   verified `item_num` values arrive only from external preprocessing.
@@ -782,14 +782,14 @@ the refactored importer is **complete against the model**, not merely that it "r
 throwing." The response persistence defect is pinned today by IMP-SDC-03; these checks
 extend it across every fixture.
 
-Fixtures: the existing `sample_data/sdc_xml/*.xml` submissions and
+Fixtures: the `sample_data/test-fixtures/synthetic-sdc-form.xml` submission and
 `sample_data/sdc_templates/*` templates; expected sets are **derived from the OM at test
 time**, so no new golden files are needed for the core checks (SDCOM-03/04).
 
 - [ ] **SDCOM-01** *(roadmap-blocked; build/dependency setup)* `SdcCdm.Sdc` references `SDC.Schema`, and
   `XmlFormImporter` deserializes a fixture to `FormDesignType` and reads the typed tree
   instead of walking `XElement`. The existing IMP-SDC tests pass unchanged.
-- [ ] **SDCOM-02** *(roadmap-blocked; fixture validity)* Every SDC XML fixture (`sdc_xml/` submissions and
+- [ ] **SDCOM-02** *(roadmap-blocked; fixture validity)* Every SDC XML fixture (`synthetic-sdc-form.xml` and the
   `sdc_templates/` templates) deserializes into the OM and passes `SdcValidate` with zero
   errors. Guards the whole SDC test surface against malformed / hand-edited XML so later
   assertions are trustworthy.
@@ -870,10 +870,9 @@ time**, so no new golden files are needed for the core checks (SDCOM-03/04).
 
 ## Cleanup (from issue #82)
 
-- [ ] **CLEAN-01** Deduplicate fixtures. Python fixtures, including the synthetic two-OBR
-  message, all live under `sample_data/`. The only copy left is
-  `src/csharp/SdcCdm.Sdc.Tests/TestData/SDC_Form.xml`: move it into `sample_data/` and link it
-  from the test csproj the way `TemplateHistory-small.csv` already is.
+- [x] **CLEAN-01** Deduplicate fixtures. Python and C# fixtures, including the synthetic two-OBR
+  message and the invented SDC form, all live under `sample_data/`; the test csproj links the ones
+  it uses.
 - [x] **CLEAN-02** Frozen importer outputs live under `contracts/golden/` for the Python
   conformance tests. The Phase 0 C# suite does not consume shared golden files.
 - [x] **CLEAN-03** CI has independent `python-sqlite`, `csharp-sdc`, and
@@ -886,7 +885,7 @@ time**, so no new golden files are needed for the core checks (SDCOM-03/04).
    4.2 `OMOP-02`, `OMOP-07`, `BRIDGE-06`; 4.3 `OMOP-03/04`, `BRIDGE-07..10`; 4.4 `BRIDGE-11`;
    4.5 `OMOP-08`, `OMOP-10`, `OMOP-12`, `NAACCR-05/06`, `BRIDGE-12`, then retire the old bridge
    (done).
-2. **CLEAN-01** alongside, so new tests are written against `sample_data/` from day one.
+2. **CLEAN-01** alongside, so new tests are written against `sample_data/` from day one (done).
 3. Phase 5 CSV-export checks `CSV-01..06` (#95) (done).
 4. **Phase 6 in child order** (#96) starts with 6.1 `DOC-01/02` (#157, done). Phase 6.2 covers
    advisory HL7 intake, template CSV re-import, and SQL Server dictionary migration (#158).

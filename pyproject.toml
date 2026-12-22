@@ -6,7 +6,10 @@ build-backend = "setuptools.build_meta"
 name = "sdc-cdm"
 version = "0.1.0"
 description = "SDC-CDM database build tooling"
+readme = "README.md"
 requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE.md"]
 dependencies = [
     "naaccr-lri-validator @ git+https://github.com/IHE-SDC-WG/LRI-Validator.git@6edab843f24ceb5ca15e6b58b15010c77507b509",
 ]

@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Invented for tests. Not derived from any CAP protocol or eCC template. -->
+<SDCSubmissionPackage xmlns="urn:ihe:qrph:sdc:2016"
+    pkgDateTimeStamp="2025-01-15T09:30:00"
+    instanceID="00000000-0000-4000-8000-000000000001"
+    instanceVersion="2025-01-15T09:30:00">
+  <FormDesign ID="Example.Orchard.Survey.1_1.000.000.TEST_sdcFDF"
+      baseURI="example.org/forms"
+      fullURI="_baseURI=example.org/forms&amp;_lineage=Example.Orchard.Survey.1&amp;_version=1.000.000.TEST&amp;_docType=sdcFDF"
+      formTitle="ORCHARD SURVEY: Example"
+      lineage="Example.Orchard.Survey.1"
+      version="1.000.000.TEST">
+    <Body ID="body">
+      <ChildItems>
+        <Section name="S_100" ID="100.1" order="1" title="VISIT">
+          <ChildItems>
+            <Question name="Q_110" ID="110.1" order="2" title="Season">
+              <ListField>
+                <List>
+                  <ListItem name="LI_111" ID="111.1" order="3" title="Spring" selected="true" />
+                  <ListItem name="LI_112" ID="112.1" order="4" title="Autumn" />
+                </List>
+              </ListField>
+            </Question>
+          </ChildItems>
+        </Section>
+        <Section name="S_200" ID="200.1" order="5" title="TREES">
+          <ChildItems>
+            <!-- Two selections in one list; the second opens a nested question. -->
+            <Question name="Q_210" ID="210.1" order="6" title="Fruit Grown">
+              <ListField maxSelections="0">
+                <List>
+                  <ListItem name="LI_211" ID="211.1" order="7" title="Apple" selected="true" />
+                  <ListItem name="LI_212" ID="212.1" order="8" title="Pear" selected="true">
+                    <ChildItems>
+                      <Question name="Q_220" ID="220.1" order="9" title="Pear Variety">
+                        <ListField>
+                          <List>
+                            <ListItem name="LI_221" ID="221.1" order="10" title="Early" selected="true" />
+                            <ListItem name="LI_222" ID="222.1" order="11" title="Late" />
+                          </List>
+                        </ListField>
+                      </Question>
+                    </ChildItems>
+                  </ListItem>
+                  <ListItem name="LI_213" ID="213.1" order="12" title="Other (specify)">
+                    <ListItemResponseField>
+                      <Response><string /></Response>
+                    </ListItemResponseField>
+                  </ListItem>
+                </List>
+              </ListField>
+            </Question>
+            <Question name="Q_230" ID="230.1" order="13" title="Orchard Side">
+              <ListField>
+                <List>
+                  <ListItem name="LI_231" ID="231.1" order="14" title="North" />
+                  <ListItem name="LI_232" ID="232.1" order="15" title="South" selected="true" />
+                </List>
+              </ListField>
+            </Question>
+            <!-- Unanswered direct response. -->
+            <Question name="Q_240" ID="240.1" order="16" title="Side Comment">
+              <ResponseField>
+                <Response><string /></Response>
+              </ResponseField>
+            </Question>
+            <Question name="Q_250" ID="250.1" order="17" title="Soil">
+              <ListField>
+                <List>
+                  <ListItem name="LI_251" ID="251.1" order="18" title="Clay" />
+                  <ListItem name="LI_252" ID="252.1" order="19" title="Loam" selected="true" />
+                </List>
+              </ListField>
+            </Question>
+            <Question name="Q_260" ID="260.1" order="20" title="Irrigation">
+              <ListField>
+                <List>
+                  <ListItem name="LI_261" ID="261.1" order="21" title="Drip" selected="true" />
+                  <ListItem name="LI_262" ID="262.1" order="22" title="None" />
+                </List>
+              </ListField>
+            </Question>
+            <!-- Nested question with an integer answer, then a nested section with a string answer. -->
+            <Question name="Q_270" ID="270.1" order="23" title="Row Layout">
+              <ListField>
+                <List>
+                  <ListItem name="LI_271" ID="271.1" order="24" title="Several rows" selected="true">
+                    <ChildItems>
+                      <Question name="Q_280" ID="280.1" order="25" title="Row Count">
+                        <ListField>
+                          <List>
+                            <ListItem name="LI_281" ID="281.1" order="26" title="Exact number" selected="true">
+                              <ListItemResponseField>
+                                <Response><integer order="27" val="4" /></Response>
+                              </ListItemResponseField>
+                            </ListItem>
+                            <ListItem name="LI_282" ID="282.1" order="28" title="At least">
+                              <ListItemResponseField>
+                                <Response><integer order="29" /></Response>
+                              </ListItemResponseField>
+                            </ListItem>
+                          </List>
+                        </ListField>
+                      </Question>
+                      <Section name="S_290" ID="290.1" order="30" title="Spacing">
+                        <ChildItems>
+                          <Question name="Q_291" ID="291.1" order="31" title="Distance Between Rows">
+                            <ResponseField>
+                              <Response><string order="32" val="25" /></Response>
+                              <ResponseUnits order="33" val="dm" unitSystem="UCUM" />
+                            </ResponseField>
+                          </Question>
+                        </ChildItems>
+                      </Section>
+                    </ChildItems>
+                  </ListItem>
+                </List>
+              </ListField>
+            </Question>
+            <Question name="Q_300" ID="300.1" order="34" title="Harvest">
+              <ListField>
+                <List>
+                  <ListItem name="LI_301" ID="301.1" order="35" title="Recorded" selected="true">
+                    <ChildItems>
+                      <Question name="Q_310" ID="310.1" order="36" title="Harvest Method">
+                        <ListField>
+                          <List>
+                            <ListItem name="LI_311" ID="311.1" order="37" title="By hand" selected="true" />
+                          </List>
+                        </ListField>
+                      </Question>
+                      <!-- Selected, but its decimal and the nested decimal are left blank. -->
+                      <Question name="Q_320" ID="320.1" order="38" title="Harvest Weight">
+                        <ListField>
+                          <List>
+                            <ListItem name="LI_321" ID="321.1" order="39" title="Weighed" selected="true">
+                              <ListItemResponseField>
+                                <Response><decimal order="40" /></Response>
+                                <ResponseUnits order="41" val="kg" unitSystem="UCUM" />
+                              </ListItemResponseField>
+                              <ChildItems>
+                                <Question name="Q_322" ID="322.1" order="42" title="Discarded Weight">
+                                  <ResponseField>
+                                    <Response><decimal order="43" /></Response>
+                                    <ResponseUnits order="44" val="kg" unitSystem="UCUM" />
+                                  </ResponseField>
+                                </Question>
+                              </ChildItems>
+                            </ListItem>
+                          </List>
+                        </ListField>
+                      </Question>
+                      <Question name="Q_330" ID="330.1" order="45" title="Baskets Filled">
+                        <ResponseField>
+                          <Response><integer order="46" /></Response>
+                        </ResponseField>
+                      </Question>
+                    </ChildItems>
+                  </ListItem>
+                </List>
+              </ListField>
+            </Question>
+          </ChildItems>
+        </Section>
+      </ChildItems>
+    </Body>
+  </FormDesign>
+</SDCSubmissionPackage>
