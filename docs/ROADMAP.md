@@ -63,11 +63,12 @@ the C# importer writes the `sdc` tables directly.
 
 ### FHIR intake and export
 
-**Today:** the C# FHIR importer and exporter were removed in Phase 0. The CPDS fixtures remain in
-`sample_data/fhir/`. `IMP-FHIR-01..12`, `NAACCR-02`, and `EXP-01..04` are roadmap-blocked.
+**Today:** `intake ingest` accepts CPDS bundles, one envelope per DiagnosticReport (#7).
+`IMP-FHIR-01..06` pass. There is no mCODE or IPS intake and no FHIR export: `IMP-FHIR-07..12`,
+`NAACCR-02`, and `EXP-01..04` are roadmap-blocked.
 
-**Adds:** a FHIR bundle parser (CPDS, then mCODE) and a FHIR export beside the CSV bundle. See #7
-and #6.
+**Adds:** mCODE bundles and a FHIR export beside the CSV bundle. IPS needs a new
+envelope and bridge design. See #6.
 
 ### NAACCR XML
 

@@ -1,0 +1,282 @@
+{
+  "resourceType": "Bundle",
+  "id": "SyntheticCpdsBundle",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "SyntheticReport",
+        "meta": {
+          "profile": [
+            "http://hl7.org/fhir/us/cancer-reporting/StructureDefinition/us-pathology-diagnostic-report"
+          ]
+        },
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://loinc.org",
+              "code": "60568-3"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/SyntheticPatient"
+        },
+        "specimen": [
+          {
+            "reference": "Specimen/SyntheticSpecimen"
+          }
+        ],
+        "effectiveDateTime": "2024-05-06T07:08:09-05:00",
+        "result": [
+          {
+            "reference": "Observation/SpecimenSection"
+          },
+          {
+            "reference": "Observation/TumorSection"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "SyntheticPatient",
+        "identifier": [
+          {
+            "system": "http://hl7.org/fhir/sid/us-ssn",
+            "value": "999887777"
+          },
+          {
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/v2-0203",
+                  "code": "MR"
+                }
+              ]
+            },
+            "system": "urn:example:mrn",
+            "value": "FHIR-0001"
+          }
+        ],
+        "name": [
+          {
+            "family": "ZZFIXTURENAME",
+            "given": [
+              "SYNTHETIC"
+            ]
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1957-03-04"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Specimen",
+        "id": "SyntheticSpecimen",
+        "accessionIdentifier": {
+          "system": "urn:example:lis",
+          "value": "SYN-FHIR-1"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "SpecimenSection",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/cancer-reporting/CodeSystem/us-pathology-codesystem",
+              "code": "SPECIMEN"
+            },
+            {
+              "system": "http://cap.org/eCC",
+              "code": "900100.1000043",
+              "display": "Example specimen section"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/SyntheticPatient"
+        },
+        "hasMember": [
+          {
+            "reference": "Observation/Procedure"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "Procedure",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://cap.org/eCC",
+              "code": "900101.1000043",
+              "display": "Example coded question"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/SyntheticPatient"
+        },
+        "valueCodeableConcept": {
+          "coding": [
+            {
+              "system": "urn:example:local",
+              "code": "local-1"
+            },
+            {
+              "system": "http://cap.org/eCC",
+              "code": "900102.1000043",
+              "display": "Example answer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "TumorSection",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://hl7.org/fhir/us/cancer-reporting/CodeSystem/us-pathology-codesystem",
+              "code": "TUMOR"
+            },
+            {
+              "system": "http://cap.org/eCC",
+              "code": "900200.1000043",
+              "display": "Example tumor section"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/SyntheticPatient"
+        },
+        "hasMember": [
+          {
+            "reference": "Observation/Size"
+          },
+          {
+            "reference": "Observation/Margin"
+          },
+          {
+            "reference": "Observation/Comment"
+          },
+          {
+            "reference": "Observation/Blank"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "Size",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://cap.org/eCC",
+              "code": "900201.1000043",
+              "display": "Example measured question"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/SyntheticPatient"
+        },
+        "valueQuantity": {
+          "value": 12.50,
+          "unit": "millimeter",
+          "system": "http://unitsofmeasure.org",
+          "code": "mm"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "Margin",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://cap.org/eCC",
+              "code": "900202.1000043",
+              "display": "Example bounded question"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/SyntheticPatient"
+        },
+        "valueQuantity": {
+          "value": 1,
+          "comparator": "<",
+          "unit": "mm"
+        },
+        "effectiveDateTime": "2024-05-07"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "Comment",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://cap.org/eCC",
+              "code": "900203.1000043",
+              "display": "Example text question"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/SyntheticPatient"
+        },
+        "valueString": "Synthetic comment, naïve text."
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "Blank",
+        "status": "final",
+        "code": {
+          "coding": [
+            {
+              "system": "http://cap.org/eCC",
+              "code": "900204.1000043",
+              "display": "Example unanswered question"
+            }
+          ]
+        },
+        "subject": {
+          "reference": "Patient/SyntheticPatient"
+        },
+        "valueString": ""
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Organization",
+        "id": "SyntheticLab",
+        "name": "Synthetic laboratory"
+      }
+    }
+  ]
+}

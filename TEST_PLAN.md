@@ -225,28 +225,31 @@ column lists existing checks and calls out overlaps where coverage differs.
 | `CONTENT-MPH-01` | Optional registry content | Outside automatic intake. | None. |
 | `CONTENT-API-01` | Optional registry content | Outside automatic intake. | None. |
 
-### 1.2 HL7 FHIR (CPDS bundles and mCODE) — *(roadmap-blocked: FHIR intake)*
+### 1.2 HL7 FHIR (CPDS bundles; mCODE is roadmap-blocked)
 
-> The C# FHIR importer was removed in Phase 0 and no FHIR parser exists. These rows keep the
-> intended coverage. They were written against the pre-rebuild tables, so when FHIR intake is
-> built (`docs/ROADMAP.md`, "FHIR intake and export") they are retargeted at the canonical
-> envelope and `intake load`, the same boundary as IMP-HL7 and INT.
+Fixtures: `sample_data/fhir/Bundle-CPDSBundleA.json`, `Bundle-CPDSBundleB.json`, and the invented
+`Bundle-SyntheticCpds.json`, which has a birth date and so can be bridged. Tests are in
+`test_fhir_cpds.py`. The rows were first written for the retired C# importer and now target the
+canonical envelope and `intake load`, the same boundary as IMP-HL7.
 
-Fixtures: `sample_data/fhir/Bundle-CPDSBundleA.json`, `Bundle-CPDSBundleB.json`;
-mCODE example bundles (patient + staging + tumor marker) to be added under
+- [x] **IMP-FHIR-01** A CPDS bundle creates one `sdc.sdc_report` per DiagnosticReport.
+  `test_committed_bundles_load`, `test_each_report_gets_only_its_own_observations_and_patient`.
+- [x] **IMP-FHIR-02** The Patient maps to one `intake.patient`, and re-importing the bundle adds none.
+  `test_committed_bundles_load`.
+- [x] **IMP-FHIR-03** Each answered Observation produces a value row with its question code and value
+  (coded → code, quantity → number and unit, string → text).
+  `test_every_observation_and_resource_is_a_value_or_a_diagnostic`, `test_value_types`.
+- [x] **IMP-FHIR-04** Each section Observation is named in a diagnostic with its section code, its
+  eCC code, and the questions it groups. Sections are not rows: the Python pipeline does not write
+  `sdc_form_answer`. `test_every_observation_and_resource_is_a_value_or_a_diagnostic`.
+- [x] **IMP-FHIR-05** An unsupported resource type is skipped with a warning.
+  `test_every_observation_and_resource_is_a_value_or_a_diagnostic`.
+- [x] **IMP-FHIR-06** Invalid JSON or a non-Bundle is stored as a failed intake with the reason, and
+  writes no envelope, patient, report, or value.
+  `test_untrustworthy_input_is_rejected`, `test_invalid_input_writes_no_report`.
+
+mCODE example bundles (patient, staging, tumor marker) are to be added under
 `sample_data/fhir/mcode/` from the [mCODE IG](https://hl7.org/fhir/us/mcode/) examples.
-
-- [ ] **IMP-FHIR-01** *(roadmap-blocked)* Import of a CPDS bundle completes and creates one `sdc.sdc_report`
-  per DiagnosticReport/Composition.
-- [ ] **IMP-FHIR-02** *(roadmap-blocked)* Patient resource maps to one `person` (no duplicate person on
-  re-import of a bundle referencing the same patient).
-- [ ] **IMP-FHIR-03** *(roadmap-blocked)* Each Observation in the bundle produces an answer row with the correct
-  question identifier and value (coded → code, quantity → number + unit, string → text).
-- [ ] **IMP-FHIR-04** *(roadmap-blocked)* Observation `hasMember`/section grouping is preserved as SDC
-  section/parent context in `sdc_form_answer`.
-- [ ] **IMP-FHIR-05** *(roadmap-blocked)* A bundle with an unsupported resource type is skipped gracefully with
-  a warning, not a crash.
-- [ ] **IMP-FHIR-06** *(roadmap-blocked)* Invalid JSON / non-Bundle input produces a clear error and no writes.
 
 mCODE IG bundles (profiles the importer should recognize by `meta.profile` and map to the
 same canonical NAACCR + SDC shape):
@@ -905,7 +908,7 @@ time**, so no new golden files are needed for the core checks (SDCOM-03/04).
    Phase 6.3 covers vendored-DDL pins `SCHEMA-06..08` (#159, done), followed by notebook
    execution checks `NB-01..05` in 6.4 (#160, done).
 5. Remaining SDC XML content tests (`IMP-SDC-06`).
-6. Roadmap-blocked items as their roadmap work lands: `IMP-FHIR-*`, `NAACCR-02`, and
+6. Roadmap-blocked items as their roadmap work lands: `IMP-FHIR-07..12`, `NAACCR-02`, and
    `EXP-01..04` with FHIR intake and export, `IMP-CCDA-01` and `NAACCR-04` with
    CCDA, and **SDCOM-01/02** then **SDCOM-03/04** with the SDC Object Model refactor. Once that refactor lands, the SDCOM checks replace
    hand-maintained SDC XML expected sets.

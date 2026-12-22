@@ -1,0 +1,131 @@
+{
+  "diagnostics": [
+    {
+      "code": "UNSUPPORTED_RESOURCE",
+      "detail": "1 Organization not loaded",
+      "severity": "warning"
+    },
+    {
+      "code": "GROUPER_NOT_LOADED",
+      "detail": "Observation at entry 4 is section SPECIMEN (900100.1000043), which groups 900101.1000043",
+      "severity": "info"
+    },
+    {
+      "code": "GROUPER_NOT_LOADED",
+      "detail": "Observation at entry 6 is section TUMOR (900200.1000043), which groups 900201.1000043, 900202.1000043, 900203.1000043, 900204.1000043",
+      "severity": "info"
+    },
+    {
+      "code": "OBSERVATION_DATE_FALLBACK",
+      "detail": "4 observations use the report's date",
+      "severity": "info"
+    }
+  ],
+  "envelope_version": "1",
+  "patient": {
+    "assigning_authority": "urn:example:mrn",
+    "birth_date": {
+      "d": 4,
+      "m": 3,
+      "precision": "day",
+      "y": 1957
+    },
+    "gender": "F",
+    "person_source_value": "FHIR-0001"
+  },
+  "raw": {
+    "byte_length": 6789,
+    "media_type": "application/fhir+json",
+    "sha256": "ad1e6dd55bbd1b0cd7bd1f6bf9c52e8f0c06d2d575e14ba37e130536ed1a1f2f"
+  },
+  "report": {
+    "accession": "SYN-FHIR-1",
+    "observation_date": {
+      "d": 6,
+      "hh": 7,
+      "m": 5,
+      "mi": 8,
+      "precision": "second",
+      "ss": 9,
+      "tz": "-05:00",
+      "y": 2024
+    },
+    "report_loinc": "60568-3"
+  },
+  "source": {
+    "format": "fhir-cpds",
+    "message_control_id": "SyntheticCpdsBundle",
+    "message_profile": "http://hl7.org/fhir/us/cancer-reporting/StructureDefinition/us-pathology-diagnostic-report",
+    "obr_ordinal": 1
+  },
+  "values": [
+    {
+      "ecp_code": "900101.1000043",
+      "observation_date": {
+        "d": 6,
+        "hh": 7,
+        "m": 5,
+        "mi": 8,
+        "precision": "second",
+        "ss": 9,
+        "tz": "-05:00",
+        "y": 2024
+      },
+      "value_code": "900102.1000043"
+    },
+    {
+      "ecp_code": "900201.1000043",
+      "observation_date": {
+        "d": 6,
+        "hh": 7,
+        "m": 5,
+        "mi": 8,
+        "precision": "second",
+        "ss": 9,
+        "tz": "-05:00",
+        "y": 2024
+      },
+      "unit_source": "mm",
+      "value_num": "12.50"
+    },
+    {
+      "ecp_code": "900202.1000043",
+      "observation_date": {
+        "d": 7,
+        "m": 5,
+        "precision": "day",
+        "y": 2024
+      },
+      "unit_source": "mm",
+      "value_text": "<1"
+    },
+    {
+      "ecp_code": "900203.1000043",
+      "observation_date": {
+        "d": 6,
+        "hh": 7,
+        "m": 5,
+        "mi": 8,
+        "precision": "second",
+        "ss": 9,
+        "tz": "-05:00",
+        "y": 2024
+      },
+      "value_text": "Synthetic comment, naïve text."
+    },
+    {
+      "ecp_code": "900204.1000043",
+      "observation_date": {
+        "d": 6,
+        "hh": 7,
+        "m": 5,
+        "mi": 8,
+        "precision": "second",
+        "ss": 9,
+        "tz": "-05:00",
+        "y": 2024
+      },
+      "value_text": null
+    }
+  ]
+}

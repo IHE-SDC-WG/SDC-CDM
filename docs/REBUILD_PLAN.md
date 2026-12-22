@@ -85,7 +85,7 @@ with cross-language parity:
 | NAACCR XML identifiers (#151) | **Items in the three `*-Confidential` sections are withheld** from the envelope and every table after it. Only `raw_blob` holds them. Free-text and demographic items do load, so the result is not de-identified. |
 | Export format | **CSV per OMOP table**, canonical OHDSI layout, with `manifest.json` and a `CDM_SOURCE` row. |
 | Dialects | **SQLite + SQL Server only.** PostgreSQL is **removed from the tree**, not deferred in place — see below. The OHDSI PostgreSQL CDM files remain in the vendored upstream drop and `manifest.json` lists them only under `excluded`, so no driver applies them. Re-adding the dialect is roadmap. |
-| FHIR | Roadmap only. |
+| FHIR (#7) | **CPDS intake only**, one envelope per DiagnosticReport. mCODE, IPS, and FHIR export are roadmap. |
 
 ---
 
