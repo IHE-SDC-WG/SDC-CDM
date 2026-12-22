@@ -2,12 +2,12 @@ namespace SdcCdm.Tests;
 
 public class TemplateRowDataImporterTests
 {
-    private const string TemplateVersion = "1.000.000.TEST";
-    private const string TemplateId = "Example.Orchard.Survey.1_1.000.000.TEST_sdcFDF";
-    private const string ParentCKey = "100.1";
-    private const string ChildCKey = "110.1";
+    private const string TemplateVersion = "3.004.001.REL";
+    private const string TemplateId = "Adrenal.Bx.Res.120_3.004.001.REL_sdcFDF";
+    private const string ParentCKey = "4257.100004";
+    private const string ChildCKey = "50854.1";
     private static string CsvPath =>
-        Path.Combine(AppContext.BaseDirectory, "TestData", "synthetic-template-rows.csv");
+        Path.Combine(AppContext.BaseDirectory, "TestData", "TemplateHistory-small.csv");
 
     [Fact]
     public void ImportTemplateRowData_GivenTrackedFixture_ShouldCreateTemplate()
@@ -20,10 +20,10 @@ public class TemplateRowDataImporterTests
         using var command = store.GetConnection().CreateCommand();
         command.CommandText =
             "SELECT lineage, version FROM sdc.template_sdc "
-            + "WHERE sdc_form_design_sdcid = 'Example.Orchard.Survey.1_1.000.000.TEST_sdcFDF'";
+            + "WHERE sdc_form_design_sdcid = 'Adrenal.Bx.Res.120_3.004.001.REL_sdcFDF'";
         using var reader = command.ExecuteReader();
         Assert.True(reader.Read());
-        Assert.Equal("Example.Orchard.Survey.1", reader.GetString(0));
+        Assert.Equal("Adrenal.Bx.Res.120", reader.GetString(0));
         Assert.Equal(TemplateVersion, reader.GetString(1));
         Assert.True(reader.Read() is false);
     }
@@ -67,10 +67,10 @@ public class TemplateRowDataImporterTests
         duplicate.ExecuteNonQuery();
 
         var fixture = File.ReadAllLines(CsvPath);
-        string newChild = fixture[2].Replace(ChildCKey, "111.1", StringComparison.Ordinal);
+        string newChild = fixture[2].Replace(ChildCKey, "50855.1", StringComparison.Ordinal);
         ImportRows(store, fixture[0], newChild);
 
-        long newChildId = store.FindTemplateItem(templateId, "111.1")!.Value;
+        long newChildId = store.FindTemplateItem(templateId, "50855.1")!.Value;
         Assert.Equal(parentId, ReadParent(store, newChildId));
         Assert.Equal(4L, CountItems(store));
     }
@@ -107,7 +107,7 @@ public class TemplateRowDataImporterTests
         using var store = new SdcSqliteStore("SdcCdm.Tests", inMemory: true);
         store.BuildSchema();
         var fixture = File.ReadAllLines(CsvPath);
-        const string newVersion = "1.000.001.TEST";
+        const string newVersion = "3.004.002.REL";
         string newParent = fixture[1].Replace(TemplateVersion, newVersion, StringComparison.Ordinal);
         string newChild = fixture[2].Replace(TemplateVersion, newVersion, StringComparison.Ordinal);
 

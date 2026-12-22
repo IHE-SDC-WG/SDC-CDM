@@ -284,6 +284,6 @@ Historical artifacts from the retired combined OMOP-SDC model are available in G
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). Some bundled third-party material, including two
-CAP templates, is not covered; see [NOTICE.md](NOTICE.md). Contributions follow
+Licensed under the [Apache License 2.0](LICENSE). Some bundled third-party material, including the
+CAP templates and forms, is not covered; see [NOTICE.md](NOTICE.md). Contributions follow
 [CONTRIBUTING.md](CONTRIBUTING.md).

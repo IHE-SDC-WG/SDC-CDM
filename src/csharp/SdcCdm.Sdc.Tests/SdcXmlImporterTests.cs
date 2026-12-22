@@ -23,10 +23,10 @@ public class SdcXmlImporterTests
             "SELECT sdc_form_design_sdcid, lineage, version, form_title " + "FROM sdc.template_sdc";
         using var reader = command.ExecuteReader();
         Assert.True(reader.Read());
-        Assert.Equal("Example.Orchard.Survey.1_1.000.000.TEST_sdcFDF", reader.GetString(0));
-        Assert.Equal("Example.Orchard.Survey.1", reader.GetString(1));
-        Assert.Equal("1.000.000.TEST", reader.GetString(2));
-        Assert.Equal("ORCHARD SURVEY: Example", reader.GetString(3));
+        Assert.Equal("Adrenal.Bx.Res.129_3.002.011.RC1_sdcFDF", reader.GetString(0));
+        Assert.Equal("Adrenal.Bx.Res.129", reader.GetString(1));
+        Assert.Equal("3.002.011.RC1", reader.GetString(2));
+        Assert.Equal("ADRENAL GLAND", reader.GetString(3));
 
         using var instanceCommand = store.GetConnection().CreateCommand();
         instanceCommand.CommandText =
@@ -34,12 +34,12 @@ public class SdcXmlImporterTests
             + "FROM sdc.template_instance";
         using var instanceReader = instanceCommand.ExecuteReader();
         Assert.True(instanceReader.Read());
-        Assert.Equal("00000000-0000-4000-8000-000000000001", instanceReader.GetString(0));
-        Assert.Equal("2025-01-15T09:30:00", instanceReader.GetString(1));
+        Assert.Equal("5b64392d-680e-4a96-94ca-3da4acf6bd27", instanceReader.GetString(0));
+        Assert.Equal("2024-07-22T20:54:47", instanceReader.GetString(1));
     }
 
     [Fact]
-    public void ProcessXmlForm_PersistsEverySelectedListItemIncludingNestedItems()
+    public void ProcessXmlForm_PersistsEverySelectedListItem()
     {
         using var store = CreateStore();
         XElement submission = LoadSubmission();
@@ -51,7 +51,7 @@ public class SdcXmlImporterTests
             )
             .OrderBy(item => item.Id)
             .ToList();
-        Assert.Equal(12, expected.Count);
+        Assert.Equal(5, expected.Count);
 
         XmlFormImporter.ProcessXmlForm(store, submission);
 
@@ -67,62 +67,7 @@ public class SdcXmlImporterTests
         }
 
         Assert.Equal(expected, actual);
-        Assert.Equal(13L, Scalar(store, "SELECT COUNT(*) FROM sdc.sdc_form_answer"));
-    }
-
-    [Fact]
-    public void ProcessXmlForm_PersistsTypedValuesFromResponseChildren()
-    {
-        using var store = CreateStore();
-
-        XmlFormImporter.ProcessXmlForm(store, LoadSubmission());
-
-        using var integerCommand = store.GetConnection().CreateCommand();
-        integerCommand.CommandText =
-            "SELECT response_int, datatype FROM sdc.sdc_form_answer "
-            + "WHERE list_item_id = 'LI_281'";
-        using var integerReader = integerCommand.ExecuteReader();
-        Assert.True(integerReader.Read());
-        Assert.Equal(4L, integerReader.GetInt64(0));
-        Assert.Equal("integer", integerReader.GetString(1));
-
-        using var stringCommand = store.GetConnection().CreateCommand();
-        stringCommand.CommandText =
-            "SELECT response, response_string, units, datatype FROM sdc.sdc_form_answer "
-            + "WHERE question_sdcid = 'Q_291'";
-        using var stringReader = stringCommand.ExecuteReader();
-        Assert.True(stringReader.Read());
-        Assert.Equal("25", stringReader.GetString(0));
-        Assert.Equal("25", stringReader.GetString(1));
-        Assert.Equal("dm", stringReader.GetString(2));
-        Assert.Equal("string", stringReader.GetString(3));
-    }
-
-    [Fact]
-    public void ProcessXmlForm_KeepsTheRawLexemeInResponseForEveryTypedAnswer()
-    {
-        using var store = CreateStore();
-
-        XmlFormImporter.ProcessXmlForm(store, LoadSubmission());
-
-        // `datatype` names which typed column holds the parsed value; `response`
-        // holds the source lexeme regardless, so it is never null for an answered
-        // question. Only selected list items without a response field lack one.
-        Assert.Equal(
-            0L,
-            Scalar(
-                store,
-                "SELECT COUNT(*) FROM sdc.sdc_form_answer "
-                    + "WHERE datatype IS NOT NULL AND response IS NULL"
-            )
-        );
-        Assert.Equal(
-            "4",
-            ScalarValue(
-                store,
-                "SELECT response FROM sdc.sdc_form_answer WHERE list_item_id = 'LI_281'"
-            )
-        );
+        Assert.Equal(5L, Scalar(store, "SELECT COUNT(*) FROM sdc.sdc_form_answer"));
     }
 
     [Fact]
@@ -201,7 +146,7 @@ public class SdcXmlImporterTests
                     <Section ID="section-1" title="Section 1">
                       <ChildItems>
                         <Question name="Q_string" ID="q-string" title="String">
-                          <ResponseField><Response><string val="alpha" /></Response></ResponseField>
+                          <ResponseField><Response><string val="alpha" /></Response><ResponseUnits val="mm" /></ResponseField>
                         </Question>
                         <Question name="Q_integer" ID="q-integer" title="Integer">
                           <ResponseField><Response><integer val="7" /></Response></ResponseField>
@@ -215,6 +160,24 @@ public class SdcXmlImporterTests
                         <Question name="Q_unanswered" ID="q-unanswered" title="Unanswered">
                           <ResponseField><Response><string /></Response></ResponseField>
                         </Question>
+                        <Question name="Q_list" ID="q-list" title="List">
+                          <ListField>
+                            <List>
+                              <ListItem name="LI_count" ID="li-count" title="Count" selected="true">
+                                <ListItemResponseField><Response><integer val="3" /></Response></ListItemResponseField>
+                                <ChildItems>
+                                  <Question name="Q_nested" ID="q-nested" title="Nested">
+                                    <ListField>
+                                      <List>
+                                        <ListItem name="LI_nested" ID="li-nested" title="Nested item" selected="true" />
+                                      </List>
+                                    </ListField>
+                                  </Question>
+                                </ChildItems>
+                              </ListItem>
+                            </List>
+                          </ListField>
+                        </Question>
                       </ChildItems>
                     </Section>
                   </ChildItems>
@@ -226,12 +189,44 @@ public class SdcXmlImporterTests
 
         XmlFormImporter.ProcessXmlForm(store, submission);
 
-        Assert.Equal(4L, Scalar(store, "SELECT COUNT(*) FROM sdc.sdc_form_answer"));
+        Assert.Equal(6L, Scalar(store, "SELECT COUNT(*) FROM sdc.sdc_form_answer"));
+        // `response` holds the source lexeme whichever typed column holds the parsed value.
         Assert.Equal(
-            "alpha",
+            0L,
+            Scalar(
+                store,
+                "SELECT COUNT(*) FROM sdc.sdc_form_answer "
+                    + "WHERE datatype IS NOT NULL AND response IS NULL"
+            )
+        );
+        using var stringCommand = store.GetConnection().CreateCommand();
+        stringCommand.CommandText =
+            "SELECT response, response_string, units, datatype FROM sdc.sdc_form_answer "
+            + "WHERE question_sdcid = 'Q_string'";
+        using var stringReader = stringCommand.ExecuteReader();
+        Assert.True(stringReader.Read());
+        Assert.Equal("alpha", stringReader.GetString(0));
+        Assert.Equal("alpha", stringReader.GetString(1));
+        Assert.Equal("mm", stringReader.GetString(2));
+        Assert.Equal("string", stringReader.GetString(3));
+
+        using var listItemCommand = store.GetConnection().CreateCommand();
+        listItemCommand.CommandText =
+            "SELECT response, response_int, datatype FROM sdc.sdc_form_answer "
+            + "WHERE list_item_id = 'LI_count'";
+        using var listItemReader = listItemCommand.ExecuteReader();
+        Assert.True(listItemReader.Read());
+        Assert.Equal("3", listItemReader.GetString(0));
+        Assert.Equal(3L, listItemReader.GetInt64(1));
+        Assert.Equal("integer", listItemReader.GetString(2));
+        Assert.Equal(
+            "LI_count",
             ScalarValue(
                 store,
-                "SELECT response FROM sdc.sdc_form_answer WHERE question_sdcid = 'Q_string'"
+                "SELECT parent.list_item_id FROM sdc.sdc_form_answer child "
+                    + "JOIN sdc.sdc_form_answer parent "
+                    + "ON parent.sdc_form_answer_id = child.parent_form_answer_id "
+                    + "WHERE child.list_item_id = 'LI_nested'"
             )
         );
         Assert.Equal(
@@ -266,7 +261,7 @@ public class SdcXmlImporterTests
 
     private static XElement LoadSubmission()
     {
-        string path = Path.Combine(AppContext.BaseDirectory, "TestData", "synthetic-sdc-form.xml");
+        string path = Path.Combine(AppContext.BaseDirectory, "TestData", "ADRENAL_GLAND.xml");
         return XElement.Load(path);
     }
 

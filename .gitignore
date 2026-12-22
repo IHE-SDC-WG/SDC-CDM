@@ -27,7 +27,8 @@ out-egs
 tmp/
 
 .fake
-# CAP eCC templates are licensed. Only these two may be committed; see NOTICE.md.
+# CAP eCC templates are licensed. Only these may be committed; see NOTICE.md.
 sample_data/sdc_templates/*
+!sample_data/sdc_templates/Adrenal.Bx.Res.129_3.007.011.REL_sdcFDF.xml
 !sample_data/sdc_templates/Appendix.Res.135_4.001.001.REL_sdcFDF.xml
 !sample_data/sdc_templates/Breast.Bmk.169_1.008.021.REL_sdcFDF.xml

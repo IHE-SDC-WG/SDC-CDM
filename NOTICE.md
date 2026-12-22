@@ -6,13 +6,22 @@ below. Each item keeps its owner's terms.
 
 ## CAP electronic Cancer Checklists
 
+Templates:
+
+- `sample_data/sdc_templates/Adrenal.Bx.Res.129_3.007.011.REL_sdcFDF.xml`
 - `sample_data/sdc_templates/Appendix.Res.135_4.001.001.REL_sdcFDF.xml`
 - `sample_data/sdc_templates/Breast.Bmk.169_1.008.021.REL_sdcFDF.xml`
 
-These two templates are copyright College of American Pathologists (CAP), all rights reserved, and
-are included with CAP's permission. Any other use requires a license from CAP. No other CAP
-template, completed form, or template export may be committed here;
-`src/python/tests/test_third_party_content.py` enforces this.
+Adrenal Gland examples:
+
+- `sample_data/sdc_xml/ADRENAL_GLAND.xml`, a completed form, also embedded in
+  `sample_data/fhir/Bundle-CPDSBundleA.json` and `Bundle-CPDSBundleB.json`
+- `sample_data/test-fixtures/TemplateHistory-small.csv`, two rows of a template export
+
+These files are copyright College of American Pathologists (CAP), all rights reserved, and are
+included with CAP's permission. Any other use requires a license from CAP. Do not commit any other
+CAP template, completed form, or template export;
+`src/python/tests/test_third_party_content.py` checks for the CAP copyright line.
 
 The sample HL7 v2 messages, sample FHIR bundles, and their expected outputs contain some CAP eCC
 identifiers and item text. Those remain CAP's.

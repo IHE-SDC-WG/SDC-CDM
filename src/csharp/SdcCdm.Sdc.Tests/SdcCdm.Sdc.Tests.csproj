@@ -11,11 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="..\..\..\sample_data\test-fixtures\synthetic-sdc-form.xml"
-             Link="TestData\synthetic-sdc-form.xml"
+    <Content Include="..\..\..\sample_data\sdc_xml\ADRENAL_GLAND.xml"
+             Link="TestData\ADRENAL_GLAND.xml"
              CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="..\..\..\sample_data\test-fixtures\synthetic-template-rows.csv"
-             Link="TestData\synthetic-template-rows.csv"
+    <Content Include="..\..\..\sample_data\test-fixtures\TemplateHistory-small.csv"
+             Link="TestData\TemplateHistory-small.csv"
              CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

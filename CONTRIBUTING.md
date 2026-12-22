@@ -13,7 +13,7 @@ dotnet test src/csharp/SdcCdm.Sdc.Tests
 
 Do not commit:
 
-- CAP templates, completed CAP forms, or template exports, other than the two listed in
+- CAP templates, completed CAP forms, or template exports, other than those listed in
   [NOTICE.md](NOTICE.md).
 - Athena vocabulary files.
 - Real patient data. Fixtures must be synthetic.
