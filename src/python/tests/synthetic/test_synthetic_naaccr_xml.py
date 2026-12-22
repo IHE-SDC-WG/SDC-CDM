@@ -2,7 +2,8 @@
 
 The expected rows are read from the XML and the dictionary CSV here, without the parser.
 The file may be a real one (`SDC_CDM_NAACCR_XML`), so failures name tumors by position and
-items by number and never show a value, and the database is deleted afterwards.
+items by number and never show a value, and the database is deleted afterwards. Compare with
+`_require_equal`, not `assert`: conftest.py withholds the details of any other failure.
 """
 
 from __future__ import annotations
@@ -110,7 +111,7 @@ def _dictionary() -> dict[str, dict[str, str]]:
 
 def _require_inputs(path: Path) -> None:
     if OWN_FILE and not path.is_file():
-        pytest.fail(f"SDC_CDM_NAACCR_XML names {path}, which is not a file")
+        pytest.fail(f"SDC_CDM_NAACCR_XML names {path}, which is not a file", pytrace=False)
     if not path.is_file():
         pytest.skip(f"{path.name} is missing; run sample_data/fetch-naaccr-xml-samples.sh")
     if not all((DICTIONARY / name).is_file()
@@ -119,6 +120,13 @@ def _require_inputs(path: Path) -> None:
             f"no NAACCR dictionary in {DICTIONARY}; run `sdc-cdm dict fetch --dialect sqlite "
             "--version 25 --staging-version 3.2` and `sdc-cdm ssdi fetch --dialect sqlite "
             "--naaccr-version 25 --staging-version 3.2`, or set SDC_CDM_DICTIONARY_DIR")
+
+
+def _require_equal(what: str, actual: object, expected: object) -> None:
+    """Fail with both sides shown, so pass only counts and the names of tables or checks."""
+
+    if actual != expected:
+        pytest.fail(f"{what}: {actual}, expected {expected}", pytrace=False)
 
 
 def _counts(backend: SQLiteBackend) -> dict[str, int]:
@@ -140,7 +148,10 @@ def run(request: pytest.FixtureRequest, summary: list[str]) -> Iterator[Run]:
                 code = main([*command, "--dialect", "sqlite", "--db", str(database), *options])
             steps.append((time.perf_counter() - started, " ".join(command)))
             if code:
-                pytest.fail(f"{' '.join(command)} exited {code}:\n{output.getvalue()}")
+                # An error can quote the file: the bridge names dates that are out of order.
+                shown = ("output withheld because SDC_CDM_NAACCR_XML is set" if OWN_FILE
+                         else output.getvalue())
+                pytest.fail(f"{' '.join(command)} exited {code}:\n{shown}", pytrace=False)
 
         ingest = ("--algorithm", "eod_public", "--registry-id", "SYNTHETIC", str(path))
         cli("build")
@@ -190,22 +201,22 @@ def _loaded(run: Run) -> list[tuple[dict, Counter]]:
 
 def test_every_patient_and_tumor_loads(run: Run) -> None:
     """IMP-NXML-SYN-01"""
-    tumors = len(run.source.tumors)
-    assert run.counts[0]["intake.patient"] == len(run.source.patients)
-    assert run.counts[0]["intake.envelope_load"] == tumors
+    _require_equal("patients", run.counts[0]["intake.patient"], len(run.source.patients))
+    _require_equal("loaded envelopes", run.counts[0]["intake.envelope_load"],
+                   len(run.source.tumors))
     episodes = run.backend.fetch_one(
         "SELECT COUNT(*) FROM (SELECT DISTINCT person_id, episode_key FROM naaccr.naaccr_value)")
-    assert episodes[0] == len({identity for identity, _ in run.source.tumors})
+    _require_equal("episodes", episodes[0], len({identity for identity, _ in run.source.tumors}))
     without_tumor = run.backend.fetch_one(
         "SELECT COUNT(*) FROM intake.inbound_message_diagnostic "
         "WHERE inbound_message_id = 1 AND code = 'PATIENT_WITHOUT_TUMOR'")
-    assert without_tumor[0] == run.source.patients_without_tumor
+    _require_equal("patients without a tumor", without_tumor[0], run.source.patients_without_tumor)
 
 
 def test_every_item_is_a_matching_row_or_a_diagnostic(run: Run) -> None:
     """IMP-NXML-SYN-02"""
     loaded = _loaded(run)
-    assert len(loaded) == len(run.source.tumors)
+    _require_equal("envelopes", len(loaded), len(run.source.tumors))
     wrong: list[str] = []
     for position, ((_, items), (envelope, actual)) in enumerate(
             zip(run.source.tumors, loaded, strict=True), 1):
@@ -234,7 +245,7 @@ def test_every_item_is_a_matching_row_or_a_diagnostic(run: Run) -> None:
 
 def test_loading_the_same_file_twice_adds_no_rows(run: Run) -> None:
     """IMP-NXML-SYN-03"""
-    assert run.counts[1] == run.counts[0]
+    _require_equal("rows after the second load", run.counts[1], run.counts[0])
 
 
 def test_bridge_runs_and_reruns(run: Run, summary: list[str]) -> None:
@@ -250,15 +261,17 @@ def test_bridge_runs_and_reruns(run: Run, summary: list[str]) -> None:
     first = snapshot()
     run.cli("bridge")
     second = snapshot()
-    assert [table for table in tables if first[table] != second[table]] == []
-    assert len(first["omop.person"]) == len(run.source.patients)
+    _require_equal("tables changed by the second bridge run",
+                   [table for table in tables if first[table] != second[table]], [])
+    _require_equal("persons", len(first["omop.person"]), len(run.source.patients))
     clinical = len(first["omop.measurement"]) + len(first["omop.observation"])
     selected = run.backend.fetch_one(
         "SELECT COUNT(*) FROM naaccr.naaccr_value v JOIN naaccr.report_version r "
         "ON r.sdc_report_id = v.sdc_report_id WHERE r.is_selected = 1")
-    assert clinical == selected[0]
+    _require_equal("measurements and observations", clinical, selected[0])
     checks = run_validate(run.backend, load_manifest()).checks
     summary.append("  bridged with the demo vocabulary: " + ", ".join(
         f"{check.name} {check.actual}" for check in checks if check.category == "coverage"))
-    assert [check.name for check in checks
-            if check.status == "FAIL" and check.category != "coverage"] == []
+    _require_equal("failed validate checks",
+                   [check.name for check in checks
+                    if check.status == "FAIL" and check.category != "coverage"], [])

@@ -338,6 +338,10 @@ the file named by `SDC_CDM_NAACCR_XML`, on SQLite. Tests are in
   `test_loading_the_same_file_twice_adds_no_rows`.
 - [x] **IMP-NXML-SYN-04** The bridge runs, a second run changes nothing, and every `validate` check
   passes except coverage, which is printed. `test_bridge_runs_and_reruns`.
+- [x] **IMP-NXML-SYN-05** With `SDC_CDM_NAACCR_XML` set, a failed assertion, exception, setup, or
+  teardown shows no value from the file. This one runs in CI, on a made-up failing suite.
+  `test_synthetic_privacy.py`: `test_own_file_failures_show_no_values`,
+  `test_sample_failures_keep_their_tracebacks`.
 
 ### 1.5 CCDA — *(roadmap-blocked: importer not implemented)*
 

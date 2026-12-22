@@ -151,8 +151,8 @@ skip if the files or the dictionary are missing.
 
 - `SDC_CDM_DICTIONARY_DIR` names another dictionary directory. The default is `out-egs/`.
 - `SDC_CDM_NAACCR_XML` names your own file, which is then loaded instead of the samples. Failures name
-  tumors by position and items by number, never by value. The database is temporary and is deleted
-  when the run ends.
+  tumors by position and items by number, never by value; tracebacks and command output are withheld.
+  The database is temporary and is deleted when the run ends.
 
 ## OMOP bridge
 
