@@ -33,6 +33,17 @@ def test_installed_package_reads_its_own_copy(tmp_path, monkeypatch):
     assert module.output_path("out-egs") == Path.cwd() / "out-egs"
 
 
+def test_package_near_the_filesystem_root_imports():
+    # `pip install --target=/app`; tmp_path is too deep to reproduce this layout.
+    installed = Path("/app/sdc_cdm/db/paths.py")
+    source = Path(paths.__file__).read_text(encoding="utf-8")
+    module = {"__name__": "shallow_paths", "__file__": str(installed)}
+    exec(compile(source, str(installed), "exec"), module)
+
+    assert not module["IS_CHECKOUT"]
+    assert module["REPO_ROOT"] == installed.resolve().parents[1] / "_data"
+
+
 def test_wheel_lists_only_run_time_data():
     config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     included = config["tool"]["hatch"]["build"]["targets"]["wheel"]["force-include"]

@@ -6,7 +6,8 @@ from pathlib import Path
 
 
 _PACKAGE = Path(__file__).resolve().parents[1]
-_CHECKOUT = _PACKAGE.parents[2]
+# Not parents[2]: that raises IndexError for a shallow install such as /app/sdc_cdm.
+_CHECKOUT = _PACKAGE.parent.parent.parent
 
 
 def _is_checkout(root: Path) -> bool:
