@@ -304,12 +304,23 @@ Fixtures: `sample_data/sdc_xml/ADRENAL_GLAND.xml`, templates in `sample_data/sdc
   import, is linked once the parent has a row. No item rows are added and existing parent
   links are left alone. Item lookups use an index on `(template_sdc_id, template_item_sdcid)`.
 
-### 1.4 NAACCR XML — *(roadmap-blocked: importer not implemented)*
+### 1.4 NAACCR XML (Python intake and loader)
 
-- [ ] **IMP-NXML-01** *(roadmap-blocked)* Import a NAACCR XML file; same assertions as IMP-HL7-02..05 for the
-  XML representation.
-- [ ] **IMP-NXML-02** *(roadmap-blocked)* Items map through `naaccr.naaccr_item` xml_id, not item_num, where
-  applicable.
+Fixtures: `sample_data/naaccr_xml/*.xml`, with item definitions from
+`sample_data/test-fixtures/naaccr-xml-items/`. Tests are in `test_naaccr_xml.py`.
+
+- [x] **IMP-NXML-01** Each tumor gives one envelope that matches its golden, one report, and its
+  value rows with an item number and envelope link. Two tumors give two episode keys under one
+  patient, every patient in the file loads, and a resend or second `bridge` run changes nothing.
+  `test_fixtures_match_their_goldens`, `test_files_load_with_provenance_and_reach_omop`.
+- [x] **IMP-NXML-02** Items map through `naaccr.naaccr_item` xml_id. An unknown item and a dictionary
+  version mismatch each give exactly one diagnostic.
+  `test_unknown_item_and_version_mismatch_give_one_diagnostic`.
+- [x] **IMP-NXML-03** Names and Social Security numbers appear in `intake.inbound_message.raw_blob`
+  and nowhere else: not in another column, a diagnostic, CLI output, or the export.
+  `test_cli_run_keeps_identifiers_in_the_raw_message_only`.
+- [x] **IMP-NXML-04** A changed resend of a tumor becomes an unselected report version.
+  `test_changed_resend_is_an_unselected_version`.
 
 ### 1.5 CCDA — *(roadmap-blocked: importer not implemented)*
 
@@ -894,6 +905,6 @@ time**, so no new golden files are needed for the core checks (SDCOM-03/04).
    execution checks `NB-01..05` in 6.4 (#160, done).
 5. Remaining SDC XML content tests (`IMP-SDC-06`).
 6. Roadmap-blocked items as their roadmap work lands: `IMP-FHIR-*`, `NAACCR-02`, and
-   `EXP-01..04` with FHIR intake and export, `IMP-NXML-*`, `IMP-CCDA-01` and `NAACCR-04` with
+   `EXP-01..04` with FHIR intake and export, `IMP-CCDA-01` and `NAACCR-04` with
    CCDA, and **SDCOM-01/02** then **SDCOM-03/04** with the SDC Object Model refactor. Once that refactor lands, the SDCOM checks replace
    hand-maintained SDC XML expected sets.

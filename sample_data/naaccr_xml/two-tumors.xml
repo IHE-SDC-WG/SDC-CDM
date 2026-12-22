@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic. No real patient, provider, or facility. -->
+<NaaccrData baseDictionaryUri="http://naaccr.org/naaccrxml/naaccr-dictionary-250.xml"
+            recordType="A" specificationVersion="1.7" xmlns="http://naaccr.org/naaccrxml">
+  <Item naaccrId="registryId">0000099999</Item>
+  <Patient>
+    <Item naaccrId="patientIdNumber" naaccrNum="20">00000007</Item>
+    <Item naaccrId="nameLast">ZZFIXTURENAME</Item>
+    <Item naaccrId="socialSecurityNumber">999887777</Item>
+    <Item naaccrId="sex">2</Item>
+    <Item naaccrId="dateOfBirth">19570304</Item>
+    <Item naaccrId="dateOfLastContact">20250110</Item>
+    <Item naaccrId="vitalStatus">1</Item>
+    <Tumor>
+      <Item naaccrId="tumorRecordNumber">01</Item>
+      <Item naaccrId="sequenceNumberCentral">01</Item>
+      <Item naaccrId="dateOfDiagnosis">20240115</Item>
+      <Item naaccrId="primarySite">C504</Item>
+      <Item naaccrId="histologicTypeIcdO3">8500</Item>
+      <Item naaccrId="behaviorCodeIcdO3">3</Item>
+      <Item naaccrId="laterality">1</Item>
+      <Item naaccrId="reportingFacility">0000011111</Item>
+      <Item naaccrId="textDxProcPath">Synthetic narrative, first line.
+Second line.</Item>
+    </Tumor>
+    <Tumor>
+      <Item naaccrId="tumorRecordNumber">02</Item>
+      <Item naaccrId="sequenceNumberCentral">02</Item>
+      <Item naaccrId="dateOfDiagnosis">202406</Item>
+      <Item naaccrId="dateOf1stContact">20240620</Item>
+      <Item naaccrId="primarySite">C619</Item>
+      <Item naaccrId="laterality"></Item>
+    </Tumor>
+  </Patient>
+  <Patient>
+    <Item naaccrId="patientIdNumber">00000008</Item>
+    <Item naaccrId="nameLast">ZZOTHERNAME</Item>
+    <Item naaccrId="sex">9</Item>
+    <Item naaccrId="dateOfBirth">1960</Item>
+    <Tumor>
+      <Item naaccrId="tumorRecordNumber">01</Item>
+      <Item naaccrId="sequenceNumberCentral">00</Item>
+      <Item naaccrId="dateOfDiagnosis">20240301</Item>
+      <Item naaccrId="primarySite">C500</Item>
+    </Tumor>
+  </Patient>
+</NaaccrData>

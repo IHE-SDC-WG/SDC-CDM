@@ -1,4 +1,4 @@
-"""Load OBR envelopes into separate SDC reports and NAACCR answers."""
+"""Load envelopes into separate SDC reports and NAACCR answers."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from sdc_cdm.db.backend import DatabaseBackend
+from sdc_cdm.intake.formats import report_identity, report_label
 from sdc_cdm.reports import is_accessioned, record_report_version
 
 
@@ -75,6 +76,7 @@ def _staging_schema(backend: DatabaseBackend, envelope: dict[str, Any],
 def _report_id(backend: DatabaseBackend, envelope: dict[str, Any], envelope_id: int,
                person_id: int, duplicate: int, first_id: int | None) -> int:
     report = envelope["report"]
+    accession, report_type = report_identity(envelope)
     guid = str(uuid.uuid5(uuid.NAMESPACE_URL, f"sdc-cdm:{envelope['raw']['sha256']}:{envelope['source']['obr_ordinal']}"))
     columns = (
         "template_name", "template_version", "template_instance_guid", "person_id",
@@ -84,12 +86,12 @@ def _report_id(backend: DatabaseBackend, envelope: dict[str, Any], envelope_id: 
         "is_duplicate_accession", "first_seen_report_id", "inbound_envelope_id",
     )
     values = (
-        report.get("template_id") or report.get("report_loinc") or "unknown",
+        report.get("template_id") or report_type or "unknown",
         report.get("template_version") or "",
         guid, person_id, report.get("narrative"), report.get("template_source"),
         report.get("template_id"), report.get("template_version"),
         report.get("tumor_site"), report.get("procedure"), report.get("laterality"),
-        report.get("accession"), report.get("report_loinc"), duplicate, first_id,
+        accession, report_type, duplicate, first_id,
         envelope_id,
     )
     names = ", ".join(columns)
@@ -115,7 +117,7 @@ def _value_ids(backend: DatabaseBackend, envelope: dict[str, Any], envelope_id: 
         for value in values
     ]
     payload = json.dumps(prepared, ensure_ascii=False)
-    accession = envelope["report"].get("accession")
+    accession, _ = report_identity(envelope)
     if backend.dialect == "sqlite":
         sql = """
             INSERT INTO naaccr.naaccr_value
@@ -213,12 +215,11 @@ def load_message(backend: DatabaseBackend, message_id: int, *, algorithm: str) -
             if identity is None:
                 raise ValueError(f"patient identity missing for envelope {envelope_id}")
             person_id = int(identity[0])
-            report = envelope["report"]
-            accession = report.get("accession")
+            accession, report_type = report_identity(envelope)
             prior = backend.fetch_one(
                 "SELECT sdc_report_id FROM sdc.sdc_report WHERE person_id = ? "
                 "AND report_accession = ? AND report_loinc = ? ORDER BY sdc_report_id",
-                (person_id, accession, report.get("report_loinc")),
+                (person_id, accession, report_type),
             ) if accession else None
             first_id = int(prior[0]) if prior else None
             key = episode_key(envelope)
@@ -243,14 +244,15 @@ def load_message(backend: DatabaseBackend, message_id: int, *, algorithm: str) -
                         "INSERT INTO intake.inbound_message_diagnostic "
                         "(inbound_message_id, severity, code, detail) "
                         "VALUES (?, 'warning', 'STAGING_SCHEMA_UNRESOLVED', ?)",
-                        (message_id, f"OBR {envelope['source']['obr_ordinal']}: "
+                        (message_id, f"{report_label(envelope['source']['format'])} "
+                         f"{envelope['source']['obr_ordinal']}: "
                          "complete inputs or a unique exact staging rule unavailable"),
                     )
             if is_accessioned(accession):
                 record_report_version(
                     backend, sdc_report_id=report_id, person_id=person_id,
                     sending_facility=message[2], accession=accession,
-                    report_loinc=report.get("report_loinc"),
+                    report_loinc=report_type,
                     inbound_envelope_id=envelope_id, inbound_message_id=message_id,
                 )
             report_count += 1

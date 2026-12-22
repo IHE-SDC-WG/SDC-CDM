@@ -105,6 +105,33 @@ of the same group and type. The command rejects cross-group and cross-type pairs
 links that already exist. It names the broken rule and changes nothing. `build` backfills versions
 for reports loaded before this table existed.
 
+## NAACCR XML intake
+
+The same two commands load NAACCR XML. `intake ingest` detects the format from the file's content
+(`--format` overrides it) and needs `--algorithm`, because items are matched to the loaded
+dictionary by XML ID. Load the full dictionary first.
+
+```bash
+python -m sdc_cdm intake ingest --dialect sqlite --db out/demo.db --algorithm eod_public \
+  --registry-id 0000099999 path/to/abstracts.xml
+python -m sdc_cdm intake load --dialect sqlite --db out/demo.db --algorithm eod_public 2
+```
+
+- Each tumor becomes one report of type `naaccr-abstract`, identified by registry ID, patient ID,
+  and tumor record number. A changed resend of a tumor becomes an unselected version, as for HL7.
+- `--registry-id` applies only when the file has no registry ID (item 40). Set it on the first
+  ingest. Without either, patients from different registries that share a patient ID would merge, and
+  loading identical bytes again is skipped as a duplicate.
+- Items in the dictionary's three `*-Confidential` sections (names, Social Security number, street
+  address, physicians, and similar) are not loaded. They remain in
+  `intake.inbound_message.raw_blob`, which holds the exact file, so protect that table accordingly.
+- **The loaded data is not de-identified.** Birth date, patient ID, postal codes, facility numbers,
+  and the free-text `Text-*` items do load, and free text can contain names.
+- An unknown, retired, or user-defined item is not loaded and is named in
+  `intake.inbound_message_diagnostic`.
+- `bridge` needs a birth year for each patient and a full date of diagnosis, first contact, or last
+  contact for each tumor.
+
 ## OMOP bridge
 
 The bridge derives stock OMOP rows from the loaded `naaccr` and `sdc` data. It runs the ordered

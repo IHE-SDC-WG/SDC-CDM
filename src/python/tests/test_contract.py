@@ -68,7 +68,7 @@ def _goldens() -> list[Path]:
 def test_two_obr_envelopes_share_one_raw_message_and_validate() -> None:
     schema = json.loads((ROOT / "contracts/envelope.schema.json").read_text())
     Draft202012Validator.check_schema(schema)
-    paths = sorted((ROOT / "contracts/golden").glob("*.envelope.json"))
+    paths = sorted((ROOT / "contracts/golden").glob("two-obr-*.envelope.json"))
     assert [path.name for path in paths] == [
         "two-obr-synthetic.1.envelope.json",
         "two-obr-synthetic.2.envelope.json",

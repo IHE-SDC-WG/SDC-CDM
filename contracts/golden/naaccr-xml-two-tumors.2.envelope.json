@@ -1,0 +1,93 @@
+{
+  "diagnostics": [
+    {
+      "code": "CONFIDENTIAL_ITEMS_WITHHELD",
+      "detail": "not loaded: items 2230, 2320",
+      "severity": "info"
+    }
+  ],
+  "envelope_version": "1",
+  "episode": {
+    "assigning_authority": "0000099999",
+    "episode_source_value": "00000007:tumor-02"
+  },
+  "patient": {
+    "assigning_authority": "0000099999",
+    "birth_date": {
+      "d": 4,
+      "m": 3,
+      "precision": "day",
+      "y": 1957
+    },
+    "gender": "F",
+    "person_source_value": "00000007"
+  },
+  "raw": {
+    "byte_length": 2020,
+    "media_type": "application/naaccr+xml",
+    "sha256": "b99112d3e2639ae0614aed2854e46e7f80ede8730f6c633137b1dda8f02cf451"
+  },
+  "report": {
+    "observation_date": {
+      "d": 20,
+      "m": 6,
+      "precision": "day",
+      "y": 2024
+    }
+  },
+  "source": {
+    "format": "naaccr-xml",
+    "message_profile": "http://naaccr.org/naaccrxml/naaccr-dictionary-250.xml",
+    "obr_ordinal": 2
+  },
+  "values": [
+    {
+      "item_num": 40,
+      "value_code": "0000099999"
+    },
+    {
+      "item_num": 20,
+      "value_code": "00000007"
+    },
+    {
+      "item_num": 220,
+      "value_code": "2"
+    },
+    {
+      "item_num": 240,
+      "value_code": "19570304"
+    },
+    {
+      "item_num": 1750,
+      "value_code": "20250110"
+    },
+    {
+      "item_num": 1760,
+      "value_code": "1"
+    },
+    {
+      "item_num": 60,
+      "value_code": "02"
+    },
+    {
+      "item_num": 380,
+      "value_code": "02"
+    },
+    {
+      "item_num": 390,
+      "value_code": "202406"
+    },
+    {
+      "item_num": 580,
+      "value_code": "20240620"
+    },
+    {
+      "item_num": 400,
+      "value_code": "C619"
+    },
+    {
+      "item_num": 410,
+      "value_code": null
+    }
+  ]
+}

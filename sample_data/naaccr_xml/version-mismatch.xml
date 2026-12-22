@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Synthetic. The file names the NAACCR 24 dictionary. -->
+<NaaccrData baseDictionaryUri="http://naaccr.org/naaccrxml/naaccr-dictionary-240.xml"
+            recordType="I" specificationVersion="1.7" xmlns="http://naaccr.org/naaccrxml">
+  <Item naaccrId="registryId">0000099999</Item>
+  <Patient>
+    <Item naaccrId="patientIdNumber">00000011</Item>
+    <Item naaccrId="sex">1</Item>
+    <Item naaccrId="dateOfBirth">19480910</Item>
+    <Tumor>
+      <Item naaccrId="tumorRecordNumber">01</Item>
+      <Item naaccrId="dateOfDiagnosis">20230801</Item>
+      <Item naaccrId="primarySite">C619</Item>
+    </Tumor>
+  </Patient>
+</NaaccrData>

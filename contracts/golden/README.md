@@ -43,6 +43,10 @@ It is historical evidence, not the expected Phase 3 result. The synthetic
 one narrative envelope and one synoptic envelope under one raw-message hash.
 New load tests must expect both `sdc_report` rows and the narrative text.
 
+The `naaccr-xml-*.envelope.json` files are the NAACCR XML parser contract. Each is one tumor of the
+matching file in `sample_data/naaccr_xml/`, parsed with the item definitions in
+`sample_data/test-fixtures/naaccr-xml-items/`.
+
 One deleted test has no golden because it asserted no values:
 `ImportAllHL7Files_ExecutesWithoutError` ran the importer over every fixture in
 `sample_data/naaccr_v2/` and only required that nothing threw. Its replacement is
