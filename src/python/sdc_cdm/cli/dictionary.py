@@ -27,8 +27,8 @@ def configure_dict_fetch(parser: argparse.ArgumentParser) -> None:
     )
     parser.add_argument(
         "--staging-version",
-        default="3.3",
-        help="staging version recorded in the shared version row",
+        help="staging version recorded in the shared version row "
+        "(default: the one SEER lists for the NAACCR version)",
     )
     parser.add_argument(
         "--csv-dir",
@@ -51,6 +51,7 @@ def run_dict_fetch(args: argparse.Namespace) -> int:
         algorithm_version=args.staging_version,
         output_dir=args.csv_dir,
     )
+    print(f"generation | {result.algorithm}/{result.staging_version}")
     print(f"NAACCR version | {result.naaccr_version}")
     print(f"items | {result.item_count}")
     print(f"live items | {result.live_item_count}")
@@ -69,7 +70,8 @@ def configure_ssdi_fetch(parser: argparse.ArgumentParser) -> None:
         help="staging algorithm (default: eod_public)",
     )
     parser.add_argument(
-        "--staging-version", default="3.3", help="staging version (default: 3.3)"
+        "--staging-version",
+        help="staging version (default: the one SEER lists for the NAACCR version)",
     )
     parser.add_argument(
         "--naaccr-version",

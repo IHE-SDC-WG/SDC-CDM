@@ -124,6 +124,45 @@ class SeerApiClient:
     def versions(self) -> list[dict[str, Any]]:
         return self._object_list(self.transport("/rest/naaccr/versions"), "versions")
 
+    def staging_versions(self, algorithm: str) -> list[dict[str, Any]]:
+        path = self._staging_path(algorithm, "versions")
+        return self._object_list(self.transport(path), "staging versions")
+
+    def resolve_staging_version(
+        self, naaccr_version: str, algorithm: str, staging_version: str | None = None
+    ) -> str:
+        """Check the NAACCR version and return the staging version to use with it.
+
+        Without an explicit staging version, use the one SEER lists for the same year.
+        """
+
+        entry = next(
+            (
+                entry
+                for entry in self.versions()
+                if str(entry.get("version")) == str(naaccr_version)
+            ),
+            None,
+        )
+        if entry is None:
+            raise SeerApiError(f"Version does not exist: {naaccr_version}")
+        if staging_version is not None:
+            return staging_version
+        # SEER tags a staging version with a year (2025), not a NAACCR version (25).
+        year = str(entry.get("year_implemented"))
+        matches = [
+            str(staging["version"])
+            for staging in self.staging_versions(algorithm)
+            if staging.get("version") and str(staging.get("naaccr_version")) == year
+        ]
+        if len(matches) != 1:
+            found = ", ".join(matches) or "none"
+            raise SeerApiError(
+                f"cannot choose a {algorithm} staging version for NAACCR "
+                f"{naaccr_version} (SEER lists: {found}); pass --staging-version"
+            )
+        return matches[0]
+
     def item_index(self, version: str) -> list[dict[str, Any]]:
         encoded = urllib.parse.quote(str(version), safe="")
         return self._object_list(
@@ -217,10 +256,10 @@ class SeerApiClient:
             )
 
     @staticmethod
-    def _staging_path(algorithm: str, version: str, *parts: str) -> str:
+    def _staging_path(algorithm: str, *parts: str) -> str:
         encoded = [
             urllib.parse.quote(str(value), safe="")
-            for value in (algorithm, version, *parts)
+            for value in (algorithm, *parts)
         ]
         return "/rest/staging/" + "/".join(encoded)
 

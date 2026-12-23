@@ -314,9 +314,9 @@ _STAGING_API = "https://api.seer.cancer.gov/rest/staging"
 @pytest.mark.parametrize(
     "ssdi_row",
     (
-        ("eod_public", "3.3", "26", f"{_STAGING_API}/eod_public/3.3"),
-        ("tnm", "3.3", "25", f"{_STAGING_API}/tnm/3.3"),
-        ("eod_public", "3.4", "25", f"{_STAGING_API}/eod_public/3.4"),
+        ("eod_public", "3.2", "26", f"{_STAGING_API}/eod_public/3.2"),
+        ("tnm", "3.2", "25", f"{_STAGING_API}/tnm/3.2"),
+        ("eod_public", "3.3", "25", f"{_STAGING_API}/eod_public/3.3"),
     ),
     ids=("naaccr_version", "algorithm", "staging_version"),
 )
@@ -387,7 +387,7 @@ def test_counts_only_verification_reports_pass_and_first_failure(
         )
         expectation = {
             "algorithm": "eod_public",
-            "version": "3.3",
+            "version": "3.2",
             "naaccr_version": "25",
             "checks": dict(zip(CHECK_NAMES, (12, 9, 3, 0, 4, 121, 36, 0), strict=True)),
             "sections": {str(row[0]): int(row[1]) for row in section_rows},

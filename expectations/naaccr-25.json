@@ -1,6 +1,6 @@
 {
   "algorithm": "eod_public",
-  "version": "3.3",
+  "version": "3.2",
   "naaccr_version": "25",
   "checks": {
     "item_count": 946,

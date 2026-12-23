@@ -23,6 +23,9 @@ class _RawFixtureTransport:
     def __init__(self):
         raw = FIXTURE_ROOT / "seer_api"
         self.versions = json.loads((raw / "versions.json").read_text(encoding="utf-8"))
+        self.staging_versions = json.loads(
+            (raw / "staging-versions.json").read_text(encoding="utf-8")
+        )
         self.index = json.loads((raw / "index-25.json").read_text(encoding="utf-8"))
         self.items = {
             str(item["item_number"]): item
@@ -35,6 +38,8 @@ class _RawFixtureTransport:
     def __call__(self, path: str) -> Any:
         if path == "/rest/naaccr/versions":
             return self.versions
+        if path == "/rest/staging/eod_public/versions":
+            return self.staging_versions
         if path == "/rest/naaccr/25":
             return self.index
         key = path.rsplit("/", 1)[-1]
@@ -72,6 +77,7 @@ def test_committed_csvs_recompute_byte_for_byte_from_raw_json(
         output_dir=tmp_path,
     )
 
+    assert result.staging_version == "3.2"
     assert result.item_count == 12
     assert result.live_item_count == 9
     assert result.retired_item_count == 3

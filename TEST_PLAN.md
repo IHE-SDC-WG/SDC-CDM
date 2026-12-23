@@ -698,7 +698,9 @@ Fixtures: `sample_data/test-fixtures/naaccr-dict/` and `sample_data/test-fixture
 count anchor: `expectations/naaccr-25.json`.
 
 - [x] **DICT-01** Client calls versions, the thin index, then one detail endpoint per item, using
-  `entry.get('id') or entry['item']` for retired entries.
+  `entry.get('id') or entry['item']` for retired entries. Without `--staging-version`, both fetch
+  commands use the staging version SEER lists for the NAACCR year (25 gives 3.2, 26 gives 3.3), and
+  fail before fetching data when there is no single match.
 - [x] **DICT-02** Detail fetch concurrency defaults to 8, is capped at 16, and output ordering is
   deterministic by numeric item number.
 - [x] **DICT-03** HTTP 429/500/502/503/504, URL errors, and timeouts retry four times with backoff;

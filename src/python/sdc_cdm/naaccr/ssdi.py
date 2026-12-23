@@ -542,14 +542,14 @@ def fetch_ssdi(
     *,
     naaccr_version: str,
     algorithm: str = "eod_public",
-    staging_version: str = "3.3",
+    staging_version: str | None = None,
     output_dir: Path = DEFAULT_CSV_DIR,
 ) -> SsdiFetchResult:
     """Validate NAACCR, fetch staging schemas/tables once, and write the CSV set."""
 
-    versions = client.versions()
-    if str(naaccr_version) not in {str(entry.get("version")) for entry in versions}:
-        raise SeerApiError(f"Version does not exist: {naaccr_version}")
+    staging_version = client.resolve_staging_version(
+        naaccr_version, algorithm, staging_version
+    )
     schemas = client.schemas(algorithm, staging_version)
     ordered_schemas = _sorted_schemas(schemas)
     table_ids, _links = _table_and_link_order(ordered_schemas)
