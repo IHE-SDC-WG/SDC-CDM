@@ -10,9 +10,9 @@ from pathlib import Path
 from typing import Any
 
 from sdc_cdm.db.errors import VocabularyError
-from sdc_cdm.db.paths import repository_path
+from sdc_cdm.db.paths import output_path
 
-DEFAULT_CSV_DIR = repository_path("out-egs")
+DEFAULT_CSV_DIR = output_path("out-egs")
 
 
 def write_csv(

@@ -38,11 +38,41 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install notebook dependencies
-        # Editable: the CLI resolves database/ relative to the package.
+        # Editable: the notebooks check that sdc_cdm resolves to this checkout.
         run: python -m pip install -e ".[notebooks]"
       - name: Execute the notebooks in order
         working-directory: notebooks
         run: jupyter execute --timeout=600 01_quickstart.ipynb 02_provenance_walk.ipynb 03_concept_map_coverage.ipynb
+
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install the wheel in a clean environment
+        run: |
+          python -m pip install build
+          python -m build --outdir "$RUNNER_TEMP/dist"
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install "$RUNNER_TEMP"/dist/*.whl
+      - name: Move the fixtures out and delete the checkout
+        run: |
+          mkdir "$RUNNER_TEMP/work"
+          cp sample_data/naaccr_v2/two-obr-synthetic.hl7 "$RUNNER_TEMP/work/"
+          cp -r sample_data/test-fixtures/naaccr-dict/csv "$RUNNER_TEMP/work/dict"
+          find "$GITHUB_WORKSPACE" -mindepth 1 -delete
+      - name: Build a database and load an HL7 message
+        working-directory: ${{ runner.temp }}/work
+        run: |
+          export PATH="$RUNNER_TEMP/venv/bin:$PATH"
+          target="--dialect sqlite --db demo.db"
+          sdc-cdm build $target
+          sdc-cdm dict load $target --csv-dir dict
+          sdc-cdm intake ingest $target two-obr-synthetic.hl7
+          sdc-cdm intake load $target 1 --algorithm eod_public | tee load.txt
+          grep -q "^intake 1: 2 reports, [1-9]" load.txt
 
   csharp-sdc:
     runs-on: ubuntu-latest

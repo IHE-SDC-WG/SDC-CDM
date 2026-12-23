@@ -35,8 +35,8 @@ pip install -e ".[notebooks]"
 pip install jupyterlab   # optional, for interactive use
 ```
 
-The install must be editable (`-e`): the CLI finds `database/` and its seed files relative to the
-installed package, and the notebooks' first cell checks that it resolves to this checkout.
+The install must be editable (`-e`): the notebooks' first cell checks that `sdc_cdm` resolves to this
+checkout, so they always run against its `database/` files.
 
 ## Run
 
