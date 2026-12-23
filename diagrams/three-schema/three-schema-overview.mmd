@@ -108,7 +108,7 @@ erDiagram
     INTEGER person_id FK
     INTEGER measurement_concept_id FK
     TEXT measurement_source_value
-    INTEGER measurement_event_id FK
+    INTEGER measurement_event_id
   }
 
   OMOP_CONCEPT {
@@ -134,9 +134,9 @@ erDiagram
   INTAKE_PATIENT ||..o{ NAACCR_VALUE : "patient_id -> person_id (logical)"
   INTAKE_PATIENT ||..o| OMOP_PERSON : "later 1:1 person transform"
 
-  SDC_REPORT ||..o| OMOP_NOTE : "bridge: 1 note per accession"
+  SDC_REPORT }|..o| OMOP_NOTE : "bridge: 1 note per selected report group"
   NAACCR_VALUE ||..o| OMOP_MEASUREMENT : "bridge: 1 measurement per value"
-  OMOP_NOTE ||--o{ OMOP_MEASUREMENT : "measurement_event_id = note_id"
+  OMOP_NOTE ||..o{ OMOP_MEASUREMENT : "measurement_event_id = note_id"
   OMOP_PERSON ||--o{ OMOP_NOTE : "person_id"
   OMOP_PERSON ||--o{ OMOP_MEASUREMENT : "person_id"
   OMOP_CONCEPT ||--o{ OMOP_MEASUREMENT : "measurement_concept_id, value_as_concept_id"

@@ -44,8 +44,10 @@ deliberately vanilla, so these stay accurate as-is.
 
 ## Keeping these current
 
-**These diagrams are hand-maintained. There is no generator and no CI check** — nothing will
-tell you when they drift. Update them in the same commit as the DDL.
+**These diagrams are hand-maintained; there is no generator.** Update them in the same commit as
+the DDL. CI checks only part of them: `../src/python/tests/test_diagrams.py` compares the tables,
+columns, and column types in `naaccr.mmd` and `sdc.mmd` with a fresh SQLite build. Nothing checks
+key markers, relationships, or the other diagrams.
 
 Source of truth is the **SQLite** DDL, the only dialect with every table in one file per schema:
 
@@ -58,10 +60,11 @@ Source of truth is the **SQLite** DDL, the only dialect with every table in one 
 
 SQL Server and SQLite implement the same logical model. Type and identity syntax differ by dialect.
 
-To check your edits parse before committing (one-off, adds no project dependency):
+To check your edits parse before committing (one-off, adds no project dependency). Keep the
+version pin: Mermaid 12 draws some dotted lines as solid, which changes their meaning.
 
 ```bash
 for f in diagrams/three-schema/*.mmd; do
-  npx -y @mermaid-js/mermaid-cli -i "$f" -o "/tmp/$(basename "$f").svg" || echo "FAIL $f"
+  npx -y @mermaid-js/mermaid-cli@11.17.1 -i "$f" -o "/tmp/$(basename "$f").svg" || echo "FAIL $f"
 done
 ```
