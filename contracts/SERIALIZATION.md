@@ -27,6 +27,28 @@ the same `raw.sha256` and are stored in ordinal order beneath one
 `intake.inbound_message`. A narrative OBR keeps its own `report_loinc` and
 `report.narrative`; a synoptic OBR keeps its own `report_loinc` and answers.
 
+For NAACCR XML (`source.format` is `naaccr-xml`), each `<Tumor>` emits one
+envelope and `source.obr_ordinal` is its one-based position in the file. The
+field keeps its HL7 name in v1; read it as the report's position in its source.
+
+- `values[]` holds the NaaccrData, Patient, and Tumor items, in that order, so
+  file- and patient-level items repeat on each tumor. Values are kept as written
+  in `value_code`; items in a `Text-*` section and values over 255 characters go
+  in `value_text`. A blank item is an explicit `"value_code": null`.
+- `episode.episode_source_value` is the patient ID, a colon, and the tumor's
+  identity: `tumor-` plus item 60, else `central-sequence-` plus item 380, else
+  `hospital-sequence-` plus item 560. `episode.assigning_authority` is the
+  registry ID.
+- `report.report_loinc` and `report.accession` are absent, because an abstract
+  has neither. The loader stores the report type `naaccr-abstract` and uses
+  `episode_source_value` as the accession.
+- `report.observation_date` is the first full date among items 390, 580, and
+  1750. It is an explicit null when none is a full date, so `report` is never
+  empty and rule 9 does not drop it.
+- Items in the `Patient-Confidential`, `Hospital-Confidential`, and
+  `Other-Confidential` sections are left out. One `CONFIDENTIAL_ITEMS_WITHHELD`
+  diagnostic lists their numbers. No diagnostic contains an item's value.
+
 Date precision is `year`, `month`, `day`, `hour`, `minute`, or `second`.
 Components below the stated precision are null. An HL7 timezone offset, when
 present, is preserved as `±HH:MM` without UTC conversion. Parsing a timestamp

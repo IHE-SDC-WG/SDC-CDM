@@ -71,9 +71,11 @@ and #6.
 
 ### NAACCR XML
 
-**Today:** no importer. `IMP-NXML-01..02` are roadmap-blocked.
+**Today:** `intake ingest` accepts NAACCR XML, one envelope per tumor (#151). `IMP-NXML-01..02` pass.
 
-**Adds:** a NAACCR XML parser that keys items by `naaccr_item` XML ID. See #151 and #152.
+**Adds:** an opt-in suite over published synthetic files at realistic volume (#152), and superseding
+many changed abstracts in one step. Registries resend abstracts routinely, and today each changed one
+needs its own `reports supersede`.
 
 ### CCDA
 

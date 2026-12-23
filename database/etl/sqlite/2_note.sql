@@ -59,7 +59,9 @@ SELECT g.report_group_id, g.person_id, a.sdc_report_id AS anchor_id,
        COALESCE(n.report_text,
            CASE WHEN NULLIF(TRIM(a.report_text), '') IS NOT NULL THEN a.report_text END,
            CASE WHEN a.report_loinc IN ('33716-2', '33717-0', '35265-8')
-                THEN 'Narrative report' ELSE 'Synoptic report' END) AS note_text,
+                THEN 'Narrative report'
+                WHEN a.report_loinc = 'naaccr-abstract' THEN 'NAACCR abstract'
+                ELSE 'Synoptic report' END) AS note_text,
        g.report_accession AS note_source_value,
        length(g.report_accession) AS accession_length,
        ehr.concept_id AS note_type_concept_id, unmapped.concept_id AS unmapped_concept_id

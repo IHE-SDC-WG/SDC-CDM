@@ -80,6 +80,9 @@ with cross-language parity:
 | Duplicate inbound bytes | **Store, flag, don't re-load.** Mirrors the existing insert-and-flag accession behaviour. |
 | CKey → NAACCR mapping | **Outside this project.** No crosswalk, mapping seeds, or mapping fixtures here. Verified `item_num` values arrive from external preprocessing; unmapped `ecp_code` values are retained and never interpreted by numeric prefix. |
 | Report versions | **Retain every version; select explicitly.** Group by patient, sending facility, and accession; distinguish versions by report type. The first version of each type is selected until an explicit supersession names a successor — newer receipt alone never replaces. |
+| NAACCR XML grain and identity (#151) | **One envelope per `<Tumor>`**, identified by registry ID (40), patient ID (20), and tumor record number (60). Sequence number (380, then 560) is used only when 60 is missing, with a warning, because it changes when a later tumor is found. |
+| NAACCR XML report row (#151) | **An abstract is an `sdc_report`** of type `naaccr-abstract`. The sentinel fills `report_loinc` in `sdc_report` and `report_version`; the envelope's own `report_loinc` stays absent. The tumor identity stands in for the accession, so a changed resend becomes an unselected version. |
+| NAACCR XML identifiers (#151) | **Items in the three `*-Confidential` sections are withheld** from the envelope and every table after it. Only `raw_blob` holds them. Free-text and demographic items do load, so the result is not de-identified. |
 | Export format | **CSV per OMOP table**, canonical OHDSI layout, with `manifest.json` and a `CDM_SOURCE` row. |
 | Dialects | **SQLite + SQL Server only.** PostgreSQL is **removed from the tree**, not deferred in place — see below. The OHDSI PostgreSQL CDM files remain in the vendored upstream drop and `manifest.json` lists them only under `excluded`, so no driver applies them. Re-adding the dialect is roadmap. |
 | FHIR | Roadmap only. |
@@ -273,7 +276,7 @@ A conformance test round-trips every golden envelope through
 | Column | Purpose |
 |---|---|
 | `inbound_message_id` | PK |
-| `source_format`, `media_type` | `hl7v2` / `naaccr_xml` / `sdc_xml` — the enum stays open so an out-of-tree parser (e.g. the deleted CCR JSON one, in its private home) can submit its own envelopes |
+| `source_format`, `media_type` | `hl7v2` / `naaccr-xml` / `sdc_xml` — the enum stays open so an out-of-tree parser (e.g. the deleted CCR JSON one, in its private home) can submit its own envelopes |
 | `raw_blob` | **The exact bytes, unaltered.** `BLOB` / `VARBINARY(MAX)` |
 | `raw_sha256`, `byte_length` | content hash; non-unique index for duplicate detection |
 | `is_content_duplicate`, `first_seen_inbound_message_id` | set when `raw_sha256` already exists; self-FK to the original |
@@ -287,7 +290,7 @@ A conformance test round-trips every golden envelope through
 `Console.WriteLine` warnings at `ImportNaaccrVolV.cs:541` (non-integer item number) and `:571`
 (repeated OBX-4 component), which are currently unrecoverable after the run.
 
-`intake.inbound_envelope` has one row per OBR, with a one-based ordinal unique
+`intake.inbound_envelope` has one row per OBR (or per NAACCR XML tumor), with a one-based ordinal unique
 within the parent inbound message, the canonical JSON, and envelope version.
 One raw byte stream is stored once per receipt even when it contains several
 OBRs. `contracts/SERIALIZATION.md` defines the episode-key precedence for the
@@ -788,7 +791,8 @@ OMOP row it owns (`sdc.note_report`, `naaccr.value_event`).
 2. **`2_note.sql`** (4.2) — Write one note per group with selected reports, including narrative-only
    groups. Anchor order is synoptic, other non-narrative, narrative, with the lowest report ID
    breaking ties. Text is the first non-empty selected narrative (lowest report ID), then the
-   anchor's non-empty text, then `Synoptic report` (`Narrative report` for a narrative anchor).
+   anchor's non-empty text, then `Synoptic report` (`Narrative report` for a narrative anchor, `NAACCR abstract`
+   for a NAACCR XML abstract).
    Date is the anchor's earliest day-precision `naaccr_value.observation_date`, then its envelope
    report day. No day or an accession over 50 characters fails the run, naming group and anchor.
    `note_type_ehr` and `unmapped` come from constants; title, datetime, provider, visit, and event

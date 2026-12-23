@@ -9,6 +9,7 @@ from typing import Any
 
 from sdc_cdm.db.backend import DatabaseBackend
 from sdc_cdm.hl7v2 import serialize_envelope
+from sdc_cdm.intake.formats import report_label
 
 
 @dataclass(frozen=True)
@@ -40,6 +41,38 @@ def _diagnostic(backend: DatabaseBackend, message_id: int, severity: str, code: 
     )
 
 
+def _patient_key(patient: dict[str, Any]) -> tuple[str, str]:
+    return patient.get("assigning_authority") or "", patient["person_source_value"]
+
+
+def _distinct_patients(envelopes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One file can report several patients; the first envelope of each describes it."""
+
+    patients: dict[tuple[str, str], dict[str, Any]] = {}
+    for envelope in envelopes:
+        patients.setdefault(_patient_key(envelope["patient"]), envelope["patient"])
+    return list(patients.values())
+
+
+def _record_patient(backend: DatabaseBackend, patient: dict[str, Any], message_id: int) -> None:
+    """Add the patient unless the identity is already known."""
+
+    authority, source_id = _patient_key(patient)
+    if backend.fetch_one(
+        "SELECT patient_id FROM intake.patient WHERE assigning_authority = ? "
+        "AND person_source_value = ?", (authority, source_id),
+    ) is not None:
+        return
+    birth = patient.get("birth_date") or {}
+    backend.execute_uncommitted(
+        "INSERT INTO intake.patient (person_source_value, assigning_authority, "
+        "birth_year, birth_month, birth_day, gender_source_value, "
+        "first_seen_inbound_message_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (source_id, authority, birth.get("y"), birth.get("m"), birth.get("d"),
+         patient.get("gender"), message_id),
+    )
+
+
 def ingest_message(
     backend: DatabaseBackend,
     raw: bytes,
@@ -47,6 +80,7 @@ def ingest_message(
     *,
     parser_name: str,
     parser_version: str,
+    source_format: str = "hl7v2",
     media_type: str = "application/hl7-v2+er7",
     received_by: str | None = None,
 ) -> IntakeResult:
@@ -54,14 +88,15 @@ def ingest_message(
 
     The first transaction commits the byte stream before invoking the parser.
     Any parser exception is recorded as a failed parse. Exceptions other than
-    `ValueError` are then re-raised so the caller still sees them.
+    `ValueError` are then re-raised so the caller still sees them. Bytes whose
+    earlier parses all failed are not a duplicate, so a retry can load.
     """
 
     sha = hashlib.sha256(raw).hexdigest()
     with backend.transaction():
         candidates = backend.fetch_all(
             "SELECT inbound_message_id, raw_blob FROM intake.inbound_message "
-            "WHERE raw_sha256 = ? ORDER BY inbound_message_id",
+            "WHERE raw_sha256 = ? AND parse_status <> 'failed' ORDER BY inbound_message_id",
             (sha,),
         )
         first_id = next((int(row[0]) for row in candidates if bytes(row[1]) == raw), None)
@@ -71,7 +106,7 @@ def ingest_message(
             ("source_format", "media_type", "raw_blob", "raw_sha256", "byte_length",
              "is_content_duplicate", "first_seen_inbound_message_id", "received_by",
              "parser_name", "parser_version"),
-            ("hl7v2", media_type, raw, sha, len(raw), int(first_id is not None),
+            (source_format, media_type, raw, sha, len(raw), int(first_id is not None),
              first_id, received_by, parser_name, parser_version),
         )
         if first_id is not None:
@@ -85,7 +120,7 @@ def ingest_message(
             source = envelope.get("source", {})
             info = envelope.get("raw", {})
             if source.get("obr_ordinal") != ordinal or info.get("sha256") != sha or info.get("byte_length") != len(raw):
-                raise ValueError(f"envelope {ordinal} does not match source bytes or OBR order")
+                raise ValueError(f"envelope {ordinal} does not match source bytes or report order")
     except Exception as exc:
         with backend.transaction():
             backend.execute_uncommitted(
@@ -97,8 +132,7 @@ def ingest_message(
             raise
         return IntakeResult(message_id, 0, "failed", first_id is not None)
 
-    first = envelopes[0]
-    source = first["source"]
+    source = envelopes[0]["source"]
     with backend.transaction():
         backend.execute_uncommitted(
             "UPDATE intake.inbound_message SET parse_status = 'parsed', "
@@ -117,20 +151,7 @@ def ingest_message(
             )
             for diagnostic in envelope.get("diagnostics", []):
                 _diagnostic(backend, message_id, diagnostic["severity"], diagnostic["code"],
-                            f"OBR {ordinal}: {diagnostic['detail']}")
-        patient = first["patient"]
-        authority = patient.get("assigning_authority") or ""
-        source_id = patient["person_source_value"]
-        if backend.fetch_one(
-            "SELECT patient_id FROM intake.patient WHERE assigning_authority = ? "
-            "AND person_source_value = ?", (authority, source_id),
-        ) is None:
-            birth = patient.get("birth_date") or {}
-            backend.execute_uncommitted(
-                "INSERT INTO intake.patient (person_source_value, assigning_authority, "
-                "birth_year, birth_month, birth_day, gender_source_value, "
-                "first_seen_inbound_message_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (source_id, authority, birth.get("y"), birth.get("m"), birth.get("d"),
-                 patient.get("gender"), message_id),
-            )
+                            f"{report_label(source_format)} {ordinal}: {diagnostic['detail']}")
+        for patient in _distinct_patients(envelopes):
+            _record_patient(backend, patient, message_id)
     return IntakeResult(message_id, len(envelopes), "parsed", first_id is not None)
