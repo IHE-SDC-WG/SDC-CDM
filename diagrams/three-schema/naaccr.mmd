@@ -1,6 +1,6 @@
 erDiagram
   %% Schema: naaccr -- NAACCR-native data dictionary + raw captured values.
-  %% Source of truth: database/schemas/naaccr/ddl/sqlite/1_naaccr_sqlite_ddl.sql
+  %% Source of truth: database/schemas/naaccr/ddl/sqlite/ (checked by test_diagrams.py)
   %% Prose: database/SCHEMA_ARCHITECTURE.md
   %% Line style: solid (--) = enforced FK. Dotted (..) = logical pointer / key join
   %% with no enforced FK. SDC_REPORT is a PK-only stub owned by sdc.mmd.
@@ -34,6 +34,38 @@ erDiagram
     TEXT trim
     TEXT section
     TEXT parent_xml_element
+    TEXT record_types
+    TEXT alternate_names
+    TEXT source_of_standard
+    TEXT allowable_values
+    TEXT code_description
+    TEXT code_note
+    TEXT item_format
+    TEXT description
+    TEXT rationale
+    TEXT general_notes
+    TEXT clarification
+    TEXT version_implemented
+    INTEGER year_implemented
+    TEXT version_retired
+    INTEGER year_retired
+    TEXT date_created
+    TEXT date_modified
+  }
+
+  naaccr_item_allowed_code {
+    INTEGER dd_version_id PK,FK
+    INTEGER item_num PK,FK
+    INTEGER code_seq PK
+    TEXT code
+    TEXT description
+  }
+
+  naaccr_item_registry_requirement {
+    INTEGER dd_version_id PK,FK
+    INTEGER item_num PK,FK
+    TEXT registry_code PK
+    TEXT collect_status
   }
 
   staging_schema {
@@ -61,7 +93,7 @@ erDiagram
     TEXT schema_id_number PK
     INTEGER item_num PK
     TEXT item_role
-    TEXT used_for_staging
+    INTEGER used_for_staging
     TEXT default_value
     TEXT description
     TEXT rationale
@@ -79,11 +111,10 @@ erDiagram
   }
 
   schema_item_requirement {
-    INTEGER schema_item_requirement_id PK
-    INTEGER dd_version_id FK
-    TEXT schema_id_number FK
-    INTEGER item_num FK
-    INTEGER registry_id FK
+    INTEGER dd_version_id PK,FK
+    TEXT schema_id_number PK,FK
+    INTEGER item_num PK,FK
+    INTEGER registry_id PK,FK
     INTEGER is_required
   }
 
@@ -137,7 +168,10 @@ erDiagram
     INTEGER concept_id
     TEXT concept_code
     TEXT concept_name
-    TEXT domain_id
+    INTEGER source_concept_id
+    TEXT target_domain_id
+    TEXT mapping_layer
+    TEXT created_at
   }
 
   NAACCR_VALUE_CONCEPT_MAP {
@@ -146,6 +180,29 @@ erDiagram
     INTEGER concept_id
     TEXT concept_code
     TEXT concept_name
+    INTEGER source_concept_id
+    TEXT target_domain_id
+    TEXT mapping_layer
+    TEXT created_at
+  }
+
+  %% State of the "maps build" command: the dictionary version the maps were built for, and the
+  %% OMOP local concept IDs (2.1 billion and up) it has handed out.
+  CONCEPT_MAP_BUILD_STATE {
+    INTEGER singleton_id PK
+    TEXT algorithm
+    INTEGER dd_version_id
+    TEXT built_at
+  }
+
+  LOCAL_CONCEPT_ALLOCATION {
+    INTEGER concept_id PK
+    TEXT concept_kind UK
+    INTEGER item_num UK
+    TEXT code UK
+    TEXT concept_code UK
+    TEXT concept_name
+    TEXT allocated_at
   }
 
   %% Captured answers: one row per answered CAP code or verified NAACCR item.
@@ -165,6 +222,7 @@ erDiagram
     TEXT value_unit_source
     TEXT observation_date
     INTEGER dd_version_id FK
+    INTEGER inbound_envelope_id
   }
 
   %% Bridge script 3 provenance: one link per bridged value. event_id is a logical
@@ -185,6 +243,7 @@ erDiagram
     INTEGER person_id
     TEXT sending_facility
     TEXT report_accession
+    TEXT created_datetime
   }
 
   %% Bridge script 4 provenance: one thin primary-site condition per selected group, and
@@ -212,6 +271,7 @@ erDiagram
     INTEGER inbound_message_id
     INTEGER is_selected
     INTEGER predecessor_sdc_report_id FK
+    TEXT created_datetime
   }
 
   %% Relationships
@@ -224,6 +284,8 @@ erDiagram
   staging_schema ||--o{ schema_item : "dd_version_id, schema_id_number"
   staging_schema ||--o{ schema_involved_table : "dd_version_id, schema_id_number"
 
+  naaccr_item ||--o{ naaccr_item_allowed_code : "dd_version_id, item_num"
+  naaccr_item ||--o{ naaccr_item_registry_requirement : "dd_version_id, item_num"
   naaccr_item ||--o{ schema_item : "dd_version_id, item_num"
   schema_item ||--o{ schema_item_code : "value set"
   schema_item ||--o{ schema_item_requirement : "per-registry requirement"
@@ -235,6 +297,8 @@ erDiagram
 
   naaccr_item ||..o| NAACCR_CONCEPT_MAP : "item_num (version-independent)"
   naaccr_item ||..o{ NAACCR_VALUE_CONCEPT_MAP : "item_num (version-independent)"
+  data_dictionary_version ||..o| CONCEPT_MAP_BUILD_STATE : "dd_version_id (no FK)"
+  naaccr_item ||..o{ LOCAL_CONCEPT_ALLOCATION : "item_num (version-independent)"
   naaccr_item ||..o{ NAACCR_VALUE : "verified item_num only"
   staging_schema ||..o{ NAACCR_VALUE : "schema_id_number (no FK)"
   SDC_REPORT ||..o{ NAACCR_VALUE : "sdc_report_id (cross-schema, no FK)"
