@@ -42,6 +42,9 @@ field keeps its HL7 name in v1; read it as the report's position in its source.
 - `report.report_loinc` and `report.accession` are absent, because an abstract
   has neither. The loader stores the report type `naaccr-abstract` and uses
   `episode_source_value` as the accession.
+- `report.observation_date` is the first full date among items 390, 580, and
+  1750. It is an explicit null when none is a full date, so `report` is never
+  empty and rule 9 does not drop it.
 - Items in the `Patient-Confidential`, `Hospital-Confidential`, and
   `Other-Confidential` sections are left out. One `CONFIDENTIAL_ITEMS_WITHHELD`
   diagnostic lists their numbers. No diagnostic contains an item's value.

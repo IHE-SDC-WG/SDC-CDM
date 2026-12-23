@@ -321,6 +321,8 @@ Fixtures: `sample_data/naaccr_xml/*.xml`, with item definitions from
   `test_cli_run_keeps_identifiers_in_the_raw_message_only`.
 - [x] **IMP-NXML-04** A changed resend of a tumor becomes an unselected report version.
   `test_changed_resend_is_an_unselected_version`.
+- [x] **IMP-NXML-05** A tumor without a full report date loads with the rest of its file. `bridge` then
+  fails and names the patient. `test_undated_tumor_loads_and_the_bridge_names_it`.
 
 ### 1.5 CCDA — *(roadmap-blocked: importer not implemented)*
 

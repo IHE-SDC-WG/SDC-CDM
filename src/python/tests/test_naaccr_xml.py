@@ -42,6 +42,8 @@ def _parse(raw: bytes, **kwargs: object) -> list[dict]:
     envelopes = parse_naaccr_xml(raw, item_dictionary(), **kwargs)
     for envelope in envelopes:
         SCHEMA.validate(envelope)
+        # Serialization drops empty objects, so the stored form needs its own check.
+        SCHEMA.validate(parse_envelope(serialize_envelope(envelope)))
     return envelopes
 
 
@@ -136,7 +138,7 @@ def test_report_date_needs_a_full_date_and_bad_dates_are_reported() -> None:
     assert "19571332" not in json.dumps(envelope["diagnostics"])
 
     (envelope,) = _parse(_file(IDENTITY + '<Item naaccrId="dateOfDiagnosis">202401</Item>'))
-    assert envelope["report"] == {}
+    assert envelope["report"] == {"observation_date": None}
     assert _codes(envelope) == ["REPORT_DATE_MISSING"]
 
 
@@ -264,6 +266,35 @@ def test_changed_resend_is_an_unselected_version(dialect: str, tmp_path: Path) -
             "ORDER BY v.sdc_report_id"
         )] == [(f"0000000{suffix}", selected) for selected in (1, 0)
                for suffix in ("7:tumor-01", "7:tumor-02", "8:tumor-01")]
+
+
+@DIALECTS
+def test_undated_tumor_loads_and_the_bridge_names_it(
+    dialect: str, tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    """IMP-NXML-05: a missing report date stops the bridge, not the load."""
+    birth = '<Item naaccrId="dateOfBirth">19570304</Item>'
+    undated = ('<Patient><Item naaccrId="patientIdNumber">00000002</Item>' + birth
+               + f'<Tumor>{IDENTITY}<Item naaccrId="dateOfDiagnosis">202401</Item></Tumor>'
+               + "</Patient>")
+    file = tmp_path / "undated.xml"
+    file.write_bytes(_file(patient=birth, after=undated))
+    with _target(dialect, tmp_path) as (backend, target):
+        assert main(["intake", "ingest", *target, "--algorithm", "eod_public", str(file)]) == 0
+        _load(backend, target)
+        assert _count(backend, "sdc.sdc_report") == 2
+        assert _count(backend, "naaccr.report_version") == 2
+        assert backend.fetch_one(
+            "SELECT COUNT(*) FROM intake.inbound_message_diagnostic "
+            "WHERE code = 'REPORT_DATE_MISSING'")[0] == 1
+
+        person = backend.fetch_one(
+            "SELECT patient_id FROM intake.patient WHERE person_source_value = '00000002'")[0]
+        capsys.readouterr()
+        assert main(["bridge", *target]) == 1
+        assert (f"intake.patient {person}: no selected report has a day-precision clinical date"
+                in capsys.readouterr().err)
+        assert _count(backend, "omop.person") == 0
 
 
 def test_cli_run_keeps_identifiers_in_the_raw_message_only(

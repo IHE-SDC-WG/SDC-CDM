@@ -221,7 +221,8 @@ def _report(items: tuple[_Items, ...], diagnostics: list[dict[str, str]]) -> dic
     diagnostics.append(_warning(
         "REPORT_DATE_MISSING", "none of items 390, 580, or 1750 is a full date; "
         "the bridge will reject this report"))
-    return {}
+    # Serialization drops an empty object, and the envelope requires a report.
+    return {"observation_date": None}
 
 
 def parse_naaccr_xml(raw: bytes, dictionary: ItemDictionary, *,
