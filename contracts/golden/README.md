@@ -47,6 +47,9 @@ The `naaccr-xml-*.envelope.json` files are the NAACCR XML parser contract. Each 
 matching file in `sample_data/naaccr_xml/`, parsed with the item definitions in
 `sample_data/test-fixtures/naaccr-xml-items/`.
 
+`fhir-cpds-synthetic.1.envelope.json` is the FHIR CPDS parser contract, parsed from
+`sample_data/fhir/Bundle-SyntheticCpds.json`.
+
 One deleted test has no golden because it asserted no values:
 `ImportAllHL7Files_ExecutesWithoutError` ran the importer over every fixture in
 `sample_data/naaccr_v2/` and only required that nothing threw. Its replacement is

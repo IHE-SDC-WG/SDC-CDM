@@ -7,7 +7,7 @@ import codecs
 from functools import partial
 from pathlib import Path
 
-from sdc_cdm import hl7v2, naaccr_xml
+from sdc_cdm import fhir, hl7v2, naaccr_xml
 from sdc_cdm.cli.target import open_backend
 from sdc_cdm.db.backend import DatabaseBackend
 from sdc_cdm.db.errors import UsageError
@@ -16,20 +16,22 @@ from sdc_cdm.intake import IntakeResult, ingest_message, load_message
 
 HL7V2 = "hl7v2"
 NAACCR_XML = naaccr_xml.SOURCE_FORMAT
+FHIR_CPDS = fhir.SOURCE_FORMAT
 
 
 def detect_format(raw: bytes) -> str:
-    """XML starts with `<` after any byte-order mark; everything else goes to the HL7 parser."""
+    """After any byte-order mark, XML starts with `<` and JSON with `{`; the rest is HL7."""
 
     if raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
         return NAACCR_XML
-    return NAACCR_XML if raw.removeprefix(codecs.BOM_UTF8).lstrip()[:1] == b"<" else HL7V2
+    first = raw.removeprefix(codecs.BOM_UTF8).lstrip()[:1]
+    return {b"<": NAACCR_XML, b"{": FHIR_CPDS}.get(first, HL7V2)
 
 
 def configure_ingest(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("files", nargs="+", type=Path,
-                        help="HL7 ER7 or NAACCR XML files to retain and parse")
-    parser.add_argument("--format", choices=("auto", HL7V2, NAACCR_XML), default="auto",
+                        help="HL7 ER7, NAACCR XML, or FHIR CPDS files to retain and parse")
+    parser.add_argument("--format", choices=("auto", HL7V2, NAACCR_XML, FHIR_CPDS), default="auto",
                         help="source format (default: detect from each file's content)")
     parser.add_argument("--algorithm",
                         help="current NAACCR dictionary algorithm; required for NAACCR XML")
@@ -44,6 +46,12 @@ def _ingest(backend: DatabaseBackend, args: argparse.Namespace, raw: bytes, sour
         return ingest_message(
             backend, raw, hl7v2.parse_hl7, parser_name=PARSER_NAME,
             parser_version=PARSER_VERSION, received_by=args.received_by,
+        )
+    if source_format == FHIR_CPDS:
+        return ingest_message(
+            backend, raw, fhir.parse_cpds, parser_name=fhir.PARSER_NAME,
+            parser_version=fhir.PARSER_VERSION, source_format=FHIR_CPDS,
+            media_type=fhir.MEDIA_TYPE, received_by=args.received_by,
         )
     return ingest_message(
         backend, raw,

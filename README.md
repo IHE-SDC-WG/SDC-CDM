@@ -113,6 +113,30 @@ of the same group and type. The command rejects cross-group and cross-type pairs
 links that already exist. It names the broken rule and changes nothing. `build` backfills versions
 for reports loaded before this table existed.
 
+## FHIR CPDS intake
+
+`intake ingest` also accepts FHIR R4 Cancer Pathology Data Sharing (CPDS) bundles in JSON:
+
+```bash
+python -m sdc_cdm intake ingest --dialect sqlite --db out/demo.db \
+  sample_data/fhir/Bundle-SyntheticCpds.json
+python -m sdc_cdm intake load --dialect sqlite --db out/demo.db --algorithm eod_public 2
+```
+
+- Each `DiagnosticReport` becomes one report, identified by its specimen's accession number. Each
+  Observation with a CAP eCC code and a value becomes an answer. Text or a number typed for an
+  "Other (specify)" answer is kept on the same row.
+- Section Observations, attachments, and other resource types are not loaded. Each is named in
+  `intake.inbound_message_diagnostic`, including which questions a section groups. The exact bundle
+  stays in `intake.inbound_message.raw_blob`, with any names in it, so protect that table.
+- A report with no accession gets no report version, and `bridge` leaves it out. `bridge` stops if
+  that leaves a patient with no report, or if a report has no full date on it or on its
+  Observations. Ingest warns about both (`ACCESSION_MISSING`, `REPORT_DATE_MISSING`).
+- `bridge` stops if any patient in the database has no birth year. The two published bundles,
+  `Bundle-CPDSBundleA.json` and `Bundle-CPDSBundleB.json`, have no birth date, so load them into a
+  database you do not need to bridge.
+- mCODE and IPS bundles are not supported.
+
 ## NAACCR XML intake
 
 The same two commands load NAACCR XML. `intake ingest` detects the format from the file's content
@@ -122,7 +146,7 @@ dictionary by XML ID. Load the full dictionary first.
 ```bash
 python -m sdc_cdm intake ingest --dialect sqlite --db out/demo.db --algorithm eod_public \
   --registry-id 0000099999 path/to/abstracts.xml
-python -m sdc_cdm intake load --dialect sqlite --db out/demo.db --algorithm eod_public 2
+python -m sdc_cdm intake load --dialect sqlite --db out/demo.db --algorithm eod_public 3
 ```
 
 - Each tumor becomes one report of type `naaccr-abstract`, identified by registry ID, patient ID,

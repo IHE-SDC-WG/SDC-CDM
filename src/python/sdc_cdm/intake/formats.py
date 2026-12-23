@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 NAACCR_XML = "naaccr-xml"
+FHIR_CPDS = "fhir-cpds"
 # An abstract has no LOINC. This marks its report type in sdc_report.report_loinc and
 # report_version.report_loinc; the envelope's own report_loinc stays absent.
 ABSTRACT_REPORT_TYPE = "naaccr-abstract"
@@ -13,7 +14,7 @@ ABSTRACT_REPORT_TYPE = "naaccr-abstract"
 def report_label(source_format: str) -> str:
     """What one envelope of this format came from, for diagnostics."""
 
-    return "Tumor" if source_format == NAACCR_XML else "OBR"
+    return {NAACCR_XML: "Tumor", FHIR_CPDS: "DiagnosticReport"}.get(source_format, "OBR")
 
 
 def report_identity(envelope: dict[str, Any]) -> tuple[str | None, str | None]:
