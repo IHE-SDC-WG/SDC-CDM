@@ -7,6 +7,8 @@ dictionary.
 `seer_api/` preserves the API layers used by the client:
 
 - `versions.json` is the response from `/rest/naaccr/versions`.
+- `staging-versions.json` is a reduced `/rest/staging/eod_public/versions` response. SEER tags
+  each staging version with a NAACCR year, except the oldest ones.
 - `index-25.json` is a reduced `/rest/naaccr/25` index. Three retired entries omit `id`, so
   the client must use their `item` number for the detail request.
 - `items/*.json` contains one verbatim detail DTO for each index entry.

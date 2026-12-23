@@ -574,10 +574,13 @@ def _insert_ssdi(
                 dd_version_id,
                 _required_text(row, "schema_id_number", "schema_item_code.csv"),
                 _required_int(row, "item_num", "schema_item_code.csv"),
-                _required_text(row, "code", "schema_item_code.csv"),
+                row["code"],
                 _optional(row, "description"),
             )
+            # SEER staging tables also have rows that say when an item may be left
+            # blank. Their code is blank, so they define no code to load.
             for row in rows["schema_item_code.csv"]
+            if row["code"].strip()
         ],
     )
     bulk(

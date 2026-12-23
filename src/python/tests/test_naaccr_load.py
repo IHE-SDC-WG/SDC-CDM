@@ -27,6 +27,7 @@ from sdc_cdm.naaccr.load import (
     SSDI_ITEM_COLUMNS,
     load_dictionary,
 )
+from sdc_cdm.naaccr.ssdi import SCHEMA_ITEM_CODE_COLUMNS
 from sdc_cdm.naaccr.verify import CHECK_NAMES, verify_dictionary
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -278,6 +279,23 @@ def test_ssdi_item_missing_only_from_dictionary_gets_a_counted_stub(
         ) == ("Loud stub", "mm", 1)
 
 
+def test_blank_staging_codes_are_not_loaded(tmp_path: Path) -> None:
+    """SEER staging tables include rows whose blank code says the item may be blank."""
+    csv_dir = _copy_fixture(tmp_path, algorithm="blank_code")
+    path = csv_dir / "schema_item_code.csv"
+    rows = [[row[column] for column in SCHEMA_ITEM_CODE_COLUMNS]
+            for row in read_csv(csv_dir, path.name, SCHEMA_ITEM_CODE_COLUMNS)]
+    blank = [*rows[0][:2], "", "Must be blank if diagnosis year is before 2021"]
+    write_csv(path, SCHEMA_ITEM_CODE_COLUMNS, [*rows, blank])
+
+    with SQLiteBackend(tmp_path / "blank.db") as backend:
+        BuildRunner(load_manifest(), backend).run()
+        load_dictionary(backend, csv_dir=csv_dir)
+        codes = backend.fetch_all("SELECT code FROM naaccr.schema_item_code")
+        assert len(codes) == len(rows)
+        assert all(code for (code,) in codes)
+
+
 def test_missing_ssdi_version_stamp_is_an_incomplete_set(tmp_path: Path) -> None:
     csv_dir = _copy_fixture(tmp_path, algorithm="missing_stamp")
     (csv_dir / SSDI_VERSION_FILE).unlink()
@@ -296,9 +314,9 @@ _STAGING_API = "https://api.seer.cancer.gov/rest/staging"
 @pytest.mark.parametrize(
     "ssdi_row",
     (
-        ("eod_public", "3.3", "26", f"{_STAGING_API}/eod_public/3.3"),
-        ("tnm", "3.3", "25", f"{_STAGING_API}/tnm/3.3"),
-        ("eod_public", "3.4", "25", f"{_STAGING_API}/eod_public/3.4"),
+        ("eod_public", "3.2", "26", f"{_STAGING_API}/eod_public/3.2"),
+        ("tnm", "3.2", "25", f"{_STAGING_API}/tnm/3.2"),
+        ("eod_public", "3.3", "25", f"{_STAGING_API}/eod_public/3.3"),
     ),
     ids=("naaccr_version", "algorithm", "staging_version"),
 )
@@ -369,7 +387,7 @@ def test_counts_only_verification_reports_pass_and_first_failure(
         )
         expectation = {
             "algorithm": "eod_public",
-            "version": "3.3",
+            "version": "3.2",
             "naaccr_version": "25",
             "checks": dict(zip(CHECK_NAMES, (12, 9, 3, 0, 4, 121, 36, 0), strict=True)),
             "sections": {str(row[0]): int(row[1]) for row in section_rows},

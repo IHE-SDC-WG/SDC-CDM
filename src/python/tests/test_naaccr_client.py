@@ -13,6 +13,8 @@ from sdc_cdm.naaccr.client import (
     SeerApiError,
     UrllibJsonTransport,
 )
+from sdc_cdm.naaccr.fetch import fetch_dictionary
+from sdc_cdm.naaccr.ssdi import fetch_ssdi
 
 FIXTURE_ROOT = (
     Path(__file__).resolve().parents[3]
@@ -33,6 +35,12 @@ class _FixtureTransport:
             return json.loads(
                 (FIXTURE_ROOT / "versions.json").read_text(encoding="utf-8")
             )
+        if path == "/rest/staging/eod_public/versions":
+            return json.loads(
+                (FIXTURE_ROOT / "staging-versions.json").read_text(encoding="utf-8")
+            )
+        if path == "/rest/staging/tnm/versions":
+            return [{"algorithm": "tnm", "version": "2.1"}]
         if path == "/rest/naaccr/25":
             return self.index
         key = path.rsplit("/", 1)[-1]
@@ -60,6 +68,47 @@ def test_client_uses_item_number_for_retired_entries_and_sorts_details() -> None
     )
     assert "/rest/naaccr/25/1500" in transport.paths
     assert sum(not entry.get("id") for entry in transport.index) == 3
+
+
+@pytest.mark.parametrize(("naaccr", "staging"), (("25", "3.2"), ("26", "3.3")))
+def test_staging_version_defaults_to_the_naaccr_year(naaccr: str, staging: str) -> None:
+    client = SeerApiClient("test-key", transport=_FixtureTransport())
+    assert client.resolve_staging_version(naaccr, "eod_public") == staging
+
+
+def test_explicit_staging_version_is_used_without_a_lookup() -> None:
+    transport = _FixtureTransport()
+    client = SeerApiClient("test-key", transport=transport)
+    assert client.resolve_staging_version("25", "eod_public", "3.1") == "3.1"
+    assert transport.paths == ["/rest/naaccr/versions"]
+
+
+@pytest.mark.parametrize(("naaccr", "algorithm"), (("25", "tnm"), ("24", "eod_public")))
+def test_unmatched_staging_version_asks_for_the_flag(
+    naaccr: str, algorithm: str, tmp_path: Path
+) -> None:
+    transport = _FixtureTransport()
+    client = SeerApiClient("test-key", transport=transport)
+    for fetch in (fetch_dictionary, fetch_ssdi):
+        transport.paths.clear()
+        with pytest.raises(SeerApiError, match="pass --staging-version"):
+            fetch(client, naaccr_version=naaccr, algorithm=algorithm, output_dir=tmp_path)
+        assert transport.paths == [
+            "/rest/naaccr/versions",
+            f"/rest/staging/{algorithm}/versions",
+        ]
+    assert not list(tmp_path.iterdir())
+
+
+def test_missing_naaccr_year_does_not_match_untagged_staging_versions() -> None:
+    def transport(path: str) -> Any:
+        if path == "/rest/naaccr/versions":
+            return [{"version": "25"}]
+        return [{"algorithm": "tnm", "version": "2.1"}]
+
+    client = SeerApiClient("test-key", transport=transport)
+    with pytest.raises(SeerApiError, match="pass --staging-version"):
+        client.resolve_staging_version("25", "tnm")
 
 
 class _Response(io.BytesIO):
@@ -187,6 +236,8 @@ def test_dict_fetch_uses_flag_defaults_not_retired_ssdi_environment(
     observed: dict[str, Any] = {}
 
     class _Result:
+        algorithm = "eod_public"
+        staging_version = "3.2"
         naaccr_version = "25"
         item_count = 1
         live_item_count = 1
@@ -218,5 +269,5 @@ def test_dict_fetch_uses_flag_defaults_not_retired_ssdi_environment(
         == 0
     )
     assert observed["algorithm"] == "eod_public"
-    assert observed["algorithm_version"] == "3.3"
+    assert observed["algorithm_version"] is None
     assert observed["output_dir"] == tmp_path

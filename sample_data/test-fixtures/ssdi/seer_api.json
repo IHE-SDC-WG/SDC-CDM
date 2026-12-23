@@ -1,7 +1,11 @@
 {
   "/rest/naaccr/versions": [
-    {"version": "25"},
-    {"version": "26"}
+    {"version": "25", "year_implemented": 2025},
+    {"version": "26", "year_implemented": 2026}
+  ],
+  "/rest/staging/eod_public/versions": [
+    {"algorithm": "eod_public", "version": "3.2", "naaccr_version": "2025"},
+    {"algorithm": "eod_public", "version": "3.3", "naaccr_version": "2026"}
   ],
   "/rest/staging/eod_public/3.3/schemas": [
     {"id": "schema-b"},

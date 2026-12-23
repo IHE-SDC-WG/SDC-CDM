@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from sdc_cdm.naaccr.client import BASE_URL, SeerApiClient, SeerApiError
+from sdc_cdm.naaccr.client import BASE_URL, SeerApiClient
 from sdc_cdm.naaccr.columns import (
     ALLOWED_CODE_COLUMNS,
     ALLOWED_CODE_FILE,
@@ -25,6 +25,8 @@ from sdc_cdm.naaccr.csv_io import DEFAULT_CSV_DIR, write_csv
 
 @dataclass(frozen=True)
 class FetchResult:
+    algorithm: str
+    staging_version: str
     naaccr_version: str
     item_count: int
     live_item_count: int
@@ -38,8 +40,8 @@ def write_dictionary_csvs(
     items: list[dict[str, Any]],
     *,
     naaccr_version: str,
+    algorithm_version: str,
     algorithm: str = "eod_public",
-    algorithm_version: str = "3.3",
     output_dir: Path = DEFAULT_CSV_DIR,
 ) -> FetchResult:
     """Derive all four dictionary CSVs from already-fetched item DTOs."""
@@ -71,6 +73,8 @@ def write_dictionary_csvs(
     retired = [item for item in items if item.get("year_retired")]
     sections = {item.get("section") for item in live if item.get("section")}
     return FetchResult(
+        algorithm=algorithm,
+        staging_version=algorithm_version,
         naaccr_version=str(naaccr_version),
         item_count=len(item_rows),
         live_item_count=len(live),
@@ -86,14 +90,14 @@ def fetch_dictionary(
     *,
     naaccr_version: str = "25",
     algorithm: str = "eod_public",
-    algorithm_version: str = "3.3",
+    algorithm_version: str | None = None,
     output_dir: Path = DEFAULT_CSV_DIR,
 ) -> FetchResult:
     """Call versions, the thin index, then every detail endpoint and write CSVs."""
 
-    versions = client.versions()
-    if str(naaccr_version) not in {str(entry.get("version")) for entry in versions}:
-        raise SeerApiError(f"Version does not exist: {naaccr_version}")
+    algorithm_version = client.resolve_staging_version(
+        naaccr_version, algorithm, algorithm_version
+    )
     items = client.items(str(naaccr_version))
     return write_dictionary_csvs(
         items,

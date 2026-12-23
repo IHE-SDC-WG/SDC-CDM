@@ -12,8 +12,12 @@ They require `SEER_API_KEY` and exit 2 before any request when it is missing.
 
 | Command | NAACCR flag | Algorithm | Staging version | Output directory |
 | --- | --- | --- | --- | --- |
-| `dict fetch` | `--version`, default `25` | `--algorithm`, default `eod_public` | `--staging-version`, default `3.3` | `--csv-dir`, default repository-root `out-egs/` |
-| `ssdi fetch` | required `--naaccr-version` | `--algorithm`, default `eod_public` | `--staging-version`, default `3.3` | `--csv-dir`, default repository-root `out-egs/` |
+| `dict fetch` | `--version`, default `25` | `--algorithm`, default `eod_public` | `--staging-version`, default the match for the NAACCR version | `--csv-dir`, default repository-root `out-egs/` |
+| `ssdi fetch` | required `--naaccr-version` | `--algorithm`, default `eod_public` | `--staging-version`, default the match for the NAACCR version | `--csv-dir`, default repository-root `out-egs/` |
+
+Without `--staging-version`, both commands use the staging version that SEER lists for the same year
+as the NAACCR version: `eod_public` 3.2 for NAACCR 25 and 3.3 for NAACCR 26. If SEER lists none, as
+for `tnm` and `cs`, or more than one, the command fails and asks for the flag.
 
 `SSDI_ALGORITHM` and `SSDI_VERSION` are not read. Pass non-default values as flags to both commands.
 `dict fetch` records its generation in `data_dictionary_version.csv` and `ssdi fetch` records its
@@ -40,17 +44,19 @@ python -m sdc_cdm ssdi fetch --dialect sqlite --naaccr-version 26 \
 `dict fetch` calls:
 
 1. `GET /rest/naaccr/versions`
-2. `GET /rest/naaccr/{version}`
-3. `GET /rest/naaccr/{version}/{key}` once per index entry
+2. `GET /rest/staging/{algorithm}/versions`, unless `--staging-version` is given
+3. `GET /rest/naaccr/{version}`
+4. `GET /rest/naaccr/{version}/{key}` once per index entry
 
 The detail key is `entry.get("id") or entry["item"]` because retired index entries can omit `id`.
 
 `ssdi fetch` calls:
 
 1. `GET /rest/naaccr/versions` and validates `--naaccr-version`
-2. `GET /rest/staging/{algorithm}/{staging-version}/schemas`
-3. `GET /rest/staging/{algorithm}/{staging-version}/schema/{id}` once per unique projection ID
-4. `GET /rest/staging/{algorithm}/{staging-version}/table/{id}` once per unique involved table
+2. `GET /rest/staging/{algorithm}/versions`, unless `--staging-version` is given
+3. `GET /rest/staging/{algorithm}/{staging-version}/schemas`
+4. `GET /rest/staging/{algorithm}/{staging-version}/schema/{id}` once per unique projection ID
+5. `GET /rest/staging/{algorithm}/{staging-version}/table/{id}` once per unique involved table
 
 NAACCR validation finishes before any staging request. Schema and table details use eight concurrent
 requests by default, capped at 16. Dictionary items use the same bound. The shared transport retries
@@ -154,6 +160,14 @@ If any SSDI CSV is present, `dict load` requires the complete 12-file SSDI set, 
 `ssdi_version.csv`, in addition to `data_dictionary_version.csv`. A dictionary-only load is valid
 when none is present. The loader validates CSV headers, target columns, agreement between the two
 generation stamps, and every `schema_item.item_num` before opening its transaction.
+
+`schema_item_code.csv` keeps every row SEER\*API returns, including rows with a blank code that say
+when an item may be left blank ("Must be blank if diagnosis year is before 2021"). Those define no
+code, so the loader skips them.
+
+A staging version from another year can use items the dictionary does not have, which fails the
+`schema_item.item_num` check above. For example, staging 3.3 uses items 1176, 1178, and 1179, which
+are not in the NAACCR 25 dictionary.
 
 Within one transaction it resolves the version row, demotes the previous current row for that
 algorithm, clears the selected generation child-first, loads item definitions before staging

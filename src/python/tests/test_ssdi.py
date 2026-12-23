@@ -41,7 +41,6 @@ def test_ssdi_fixture_recomputes_all_twelve_csvs_byte_for_byte(
     result = fetch_ssdi(
         SeerApiClient("fixture-key", transport=transport, concurrency=4),
         algorithm="eod_public",
-        staging_version="3.3",
         naaccr_version="26",
         output_dir=tmp_path,
     )
@@ -51,7 +50,8 @@ def test_ssdi_fixture_recomputes_all_twelve_csvs_byte_for_byte(
     assert result.table_count == 9
     assert result.involved_table_count == 12
     assert transport.paths[0] == "/rest/naaccr/versions"
-    assert transport.paths[1] == "/rest/staging/eod_public/3.3/schemas"
+    assert transport.paths[1] == "/rest/staging/eod_public/versions"
+    assert transport.paths[2] == "/rest/staging/eod_public/3.3/schemas"
     calls = Counter(transport.paths)
     assert all(count == 1 for count in calls.values())
     assert "/rest/staging/eod_public/3.3/table/must-not-fetch" not in calls

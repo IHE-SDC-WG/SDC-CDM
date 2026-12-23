@@ -1,0 +1,25 @@
+[
+  {
+    "algorithm": "eod_public",
+    "version": "2.0",
+    "last_modified": "2021-02-23T20:14:01.692Z"
+  },
+  {
+    "algorithm": "eod_public",
+    "version": "3.2",
+    "naaccr_version": "2025",
+    "last_modified": "2025-12-19T16:18:20.364Z"
+  },
+  {
+    "algorithm": "eod_public",
+    "version": "3.4",
+    "naaccr_version": "2027",
+    "last_modified": "2026-09-28T19:07:31.613Z"
+  },
+  {
+    "algorithm": "eod_public",
+    "version": "3.3",
+    "naaccr_version": "2026",
+    "last_modified": "2025-12-19T16:35:39.561Z"
+  }
+]
