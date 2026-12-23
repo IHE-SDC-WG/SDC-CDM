@@ -233,7 +233,12 @@ _VERBS: tuple[tuple[tuple[str, ...], str, _Configure, _Handler], ...] = (
     ),
     (("maps", "build"), "build NAACCR concept maps", configure_maps_build, run_maps_build),
     (("maps", "coverage"), "report concept map coverage", configure_maps_coverage, run_maps_coverage),
-    (("intake", "ingest"), "retain and parse HL7 v2 or NAACCR XML files", configure_ingest, run_ingest),
+    (
+        ("intake", "ingest"),
+        "retain and parse HL7 v2, NAACCR XML, or FHIR CPDS files",
+        configure_ingest,
+        run_ingest,
+    ),
     (("intake", "load"), "load parsed envelopes into SDC and NAACCR", configure_load, run_load),
     (
         ("reports", "supersede"),

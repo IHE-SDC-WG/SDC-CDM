@@ -34,9 +34,9 @@
     "person_source_value": "FHIR-0001"
   },
   "raw": {
-    "byte_length": 6789,
+    "byte_length": 7154,
     "media_type": "application/fhir+json",
-    "sha256": "ad1e6dd55bbd1b0cd7bd1f6bf9c52e8f0c06d2d575e14ba37e130536ed1a1f2f"
+    "sha256": "4c6de1ad0c914564f6c2a0bc8c8ab682f31e55b08a9697f5b5d49b76eea84a66"
   },
   "report": {
     "accession": "SYN-FHIR-1",
@@ -71,7 +71,8 @@
         "tz": "-05:00",
         "y": 2024
       },
-      "value_code": "900102.1000043"
+      "value_code": "900102.1000043",
+      "value_text": "Synthetic specify text"
     },
     {
       "ecp_code": "900201.1000043",

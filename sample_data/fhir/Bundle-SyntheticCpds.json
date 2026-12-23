@@ -141,7 +141,21 @@
               "display": "Example answer"
             }
           ]
-        }
+        },
+        "component": [
+          {
+            "code": {
+              "coding": [
+                {
+                  "system": "http://cap.org/eCC",
+                  "code": "900102.1000043",
+                  "display": "Example answer"
+                }
+              ]
+            },
+            "valueString": "Synthetic specify text"
+          }
+        ]
       }
     },
     {

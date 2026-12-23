@@ -129,6 +129,46 @@ def test_decimals_keep_their_source_digits() -> None:
     assert _parse(raw)[0]["values"][0]["value_num"] == "1.2300000000000000001"
 
 
+ANSWER = {"valueCodeableConcept": {"coding": [{"system": "http://cap.org/eCC", "code": "2.1000043"}]}}
+
+
+def _component(code: str = "2.1000043", system: str = "https://cap.org/eCC", **value: Any) -> dict:
+    return {"code": {"coding": [{"system": system, "code": code}]}, **value}
+
+
+@pytest.mark.parametrize(("value", "expected"), (
+    ({"valueString": "typed by hand"}, {"value_text": "typed by hand"}),
+    ({"valueQuantity": {"value": 4, "code": "mm"}}, {"value_num": "4", "unit_source": "mm"}),
+    ({"valueQuantity": {"value": 4, "comparator": "<"}}, {"value_text": "<4"}),
+    ({"valueInteger": 3}, {"value_num": "3"}),
+))
+def test_a_fill_in_loads_on_the_row_of_its_coded_answer(value: dict, expected: dict) -> None:
+    """The eCC system has two schemes, and either one repeats the answer."""
+    envelope = _one(**ANSWER, component=[_component(**value)])
+    (row,) = envelope["values"]
+    assert row == {"ecp_code": "1.1000043", "value_code": "2.1000043", **expected,
+                   "observation_date": {"y": 2024, "m": 5, "d": 6, "precision": "day"}}
+    assert _codes(envelope) == ["OBSERVATION_DATE_FALLBACK"]
+
+
+@pytest.mark.parametrize("fields", (
+    {**ANSWER, "component": [_component(valueString="ZZFILLIN"), _component(valueString="ZZFILLIN")]},
+    {**ANSWER, "component": [_component("9.1000043", valueString="ZZFILLIN")]},
+    {**ANSWER, "component": [_component(system="urn:other", valueString="ZZFILLIN")]},
+    {**ANSWER, "component": [_component(valueBoolean=True)]},
+    {**ANSWER, "component": [_component(valueCodeableConcept={"text": "ZZFILLIN"})]},
+    {**ANSWER, "component": {"valueString": "ZZFILLIN"}},
+    {"valueString": "x", "component": [_component(valueString="ZZFILLIN")]},
+))
+def test_a_component_that_is_not_a_fill_in_is_named_and_the_answer_still_loads(fields: dict) -> None:
+    envelope = _one(**fields)
+    (row,) = envelope["values"]
+    assert set(row) == {"ecp_code", "observation_date", "value_code" if "valueCodeableConcept" in fields
+                        else "value_text"}
+    assert _codes(envelope) == ["COMPONENT_NOT_LOADED", "OBSERVATION_DATE_FALLBACK"]
+    assert "ZZFILLIN" not in json.dumps(envelope)
+
+
 @pytest.mark.parametrize(("fields", "code"), (
     ({"valueRatio": {}}, "UNSUPPORTED_VALUE"),
     ({"valueQuantity": {"value": "5"}}, "UNSUPPORTED_VALUE"),
@@ -191,10 +231,24 @@ def test_accession_and_dates_that_are_missing_or_unclear_are_reported() -> None:
         _report(specimen=both, effectiveDateTime="06/05/2024"), PATIENT, SPECIMEN, second))
     assert envelope["report"] == {
         "report_loinc": None, "accession": "ACC", "observation_date": None}
-    assert _codes(envelope) == ["MULTIPLE_ACCESSIONS", "INVALID_DATE"]
+    assert _codes(envelope) == ["MULTIPLE_ACCESSIONS", "INVALID_DATE", "REPORT_DATE_MISSING"]
     (envelope,) = _parse(_bundle(_report(), PATIENT))
     assert envelope["report"]["accession"] is None
     assert _codes(envelope) == ["ACCESSION_MISSING"]
+    # Without a version the report is left out, which stops the bridge for a patient with no other.
+    assert "bridge stops" in envelope["diagnostics"][0]["detail"]
+
+
+@pytest.mark.parametrize(("dates", "codes"), (
+    ({"effectiveDateTime": None}, ["REPORT_DATE_MISSING"]),
+    ({"effectiveDateTime": "2024-05"}, ["REPORT_DATE_MISSING"]),
+    ({"effectiveDateTime": None, "effectivePeriod": {"start": "2024"}}, ["REPORT_DATE_MISSING"]),
+    ({"effectiveDateTime": None, "issued": "2024-05-06T07:08:09Z"}, []),
+))
+def test_a_report_without_a_full_date_is_reported(dates: dict, codes: list[str]) -> None:
+    """The bridge needs a day, and it is too late to say so once the run stops."""
+    (envelope,) = _parse(_bundle(_report(**dates), PATIENT, SPECIMEN))
+    assert _codes(envelope) == codes
 
 
 INVALID = (
@@ -215,6 +269,26 @@ INVALID = (
 def test_untrustworthy_input_is_rejected(raw: bytes, message: str) -> None:
     with pytest.raises(ValueError, match=message):
         _parse(raw)
+
+
+def test_a_section_code_that_is_not_a_plain_code_is_not_quoted() -> None:
+    section = {"coding": [{"system": "http://x/us-pathology-codesystem", "code": "ZZFIXTURENAME 999887777"}]}
+    (detail,) = (item["detail"] for item in _one(code=section)["diagnostics"])
+    assert "section unnamed" in detail and not [name for name in PRIVATE if name in detail]
+
+
+@pytest.mark.parametrize("junk", ([], {}, ["final"], {"a": 1}))
+def test_a_wrong_json_type_is_read_as_missing(junk: Any) -> None:
+    """An array or object where FHIR has a string must not escape as a TypeError."""
+    coding = {"coding": [{"system": junk, "code": "1.1000043"}]}
+    bundle = json.loads(_bundle(
+        _report("r", "o", status=junk), {**PATIENT, "identifier": [{"system": junk, "value": "1"}]},
+        SPECIMEN, _observation("o", status=junk, code=coding, valueCodeableConcept=coding)))
+    for entry in bundle["entry"]:
+        entry["fullUrl"] = junk
+    (envelope,) = _parse(json.dumps(bundle).encode())
+    assert envelope["patient"]["assigning_authority"] == ""
+    assert _codes(envelope) == ["NON_CAP_IDENTIFIER"]
 
 
 def test_format_detection() -> None:
@@ -281,6 +355,11 @@ def test_synthetic_bundle_reaches_omop(dialect: str, tmp_path: Path) -> None:
         assert tuple(backend.fetch_one(
             "SELECT person_source_value, year_of_birth FROM omop.person")) == ("FHIR-0001", 1957)
         assert _count(backend, "omop.measurement") + _count(backend, "omop.observation") == 5
+        # The fill-in of the coded answer is kept beside its code.
+        assert tuple(backend.fetch_one(
+            "SELECT value_source_value, value_as_string FROM omop.observation "
+            "WHERE observation_source_value = '900101.1000043'"
+        )) == ("900102.1000043", "Synthetic specify text")
         before = _snapshot(backend)
         assert main(["bridge", *target]) == 0
         assert _snapshot(backend) == before

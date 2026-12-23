@@ -1,8 +1,9 @@
 """FHIR Cancer Pathology Data Sharing (CPDS) bundles to envelopes, one per DiagnosticReport.
 
-An Observation with a CAP eCC code and a value becomes a value row. Everything else
-is named in a diagnostic. Diagnostics and errors give an entry's position, never its
-content or resource ID, because those can identify a patient.
+An Observation with a CAP eCC code and a value becomes a value row, with the text or
+number of an "Other (specify)" answer on the same row. Everything else is named in a
+diagnostic. Diagnostics and errors give an entry's position, never its content or
+resource ID, because those can identify a patient.
 """
 
 from __future__ import annotations
@@ -32,6 +33,9 @@ WITHDRAWN = {"cancelled", "entered-in-error"}
 # The bridge maps only M and F, the codes HL7 v2 sends.
 GENDER = {"male": "M", "female": "F"}
 RESOURCE_TYPE = re.compile(r"[A-Z][A-Za-z]{1,63}")
+# A section code is quoted in diagnostics, so it must look like one.
+SECTION_CODE = re.compile(r"[A-Za-z][A-Za-z0-9-]{0,63}")
+FILL_IN_VALUES = ("valueString", "valueQuantity", "valueInteger")
 FHIR_DATE = re.compile(
     r"(\d{4})(?:-(\d\d)(?:-(\d\d)(?:T(\d\d):(\d\d):(\d\d)(?:\.\d+)?(Z|[+-]\d\d:\d\d))?)?)?")
 
@@ -78,7 +82,7 @@ def _codings(concept: Any) -> list[dict[str, Any]]:
 
 
 def _ecc_code(concept: Any) -> str | None:
-    return next((code for item in _codings(concept) if item.get("system") in ECC
+    return next((code for item in _codings(concept) if _text(item.get("system")) in ECC
                  and CAP_CODE.fullmatch(code := item["code"].strip())), None)
 
 
@@ -121,12 +125,12 @@ class _Bundle:
                 raise FhirParseError(f"entry {position} has no resource")
             entry = _Entry(position, resource)
             self.entries.append(entry)
-            references = {item.get("fullUrl")}
+            references = [item.get("fullUrl")]
             if isinstance(resource.get("id"), str):
-                references.add(f"{entry.type}/{resource['id']}")
-            for reference in references:
-                if not isinstance(reference, str):
-                    continue
+                references.append(f"{entry.type}/{resource['id']}")
+            # A fullUrl may equal the type and ID, and neither is always a string.
+            for reference in dict.fromkeys(
+                    value for value in references if isinstance(value, str)):
                 if reference in self._by_reference:
                     raise FhirParseError(
                         f"entries {self._by_reference[reference].position} and {position} "
@@ -148,7 +152,7 @@ def _patient(entry: _Entry, diagnostics: list[dict[str, str]]) -> dict[str, Any]
     resource = entry.resource
     # A Social Security number is withheld, as in NAACCR XML.
     identifiers = [item for item in _objects(resource.get("identifier"))
-                   if _text(item.get("value")) and item.get("system") not in SSN
+                   if _text(item.get("value")) and _text(item.get("system")) not in SSN
                    and not any(code["code"] == "SS" for code in _codings(item.get("type")))]
     if not identifiers:
         raise FhirParseError(f"{entry} has no usable identifier")
@@ -189,7 +193,8 @@ def _accession(report: _Entry, bundle: _Bundle, only_report: bool,
     if not accessions:
         diagnostics.append(_diagnostic(
             "warning", "ACCESSION_MISSING",
-            f"{report} has no Specimen with an accessionIdentifier; the bridge skips it"))
+            f"{report} has no Specimen with an accessionIdentifier, so it gets no report "
+            "version; the bridge stops if the patient has no other report"))
         return None, specimens
     if len(accessions) > 1:
         diagnostics.append(_diagnostic(
@@ -214,6 +219,11 @@ def _report(entry: _Entry, accession: str | None,
         if value is not None:
             report["observation_date"] = _date(value, f"{entry} {name}", diagnostics)
             break
+    if (report.get("observation_date") or {}).get("d") is None:
+        diagnostics.append(_diagnostic(
+            "warning", "REPORT_DATE_MISSING",
+            f"{entry} has no full date in effectiveDateTime, effectivePeriod.start, or issued; "
+            "the bridge stops unless its observations carry their own"))
     narrative = _text(resource.get("conclusion"))
     if narrative:
         report["narrative"] = narrative
@@ -223,14 +233,21 @@ def _report(entry: _Entry, accession: str | None,
     return report
 
 
+def _answer(concept: Any) -> dict[str, Any] | None:
+    """The coding a coded answer is stored by: its eCC coding, else its first."""
+
+    codings = _codings(concept)
+    return next((item for item in codings if _text(item.get("system")) in ECC),
+                codings[0] if codings else None)
+
+
 def _value(resource: dict[str, Any]) -> dict[str, Any] | None:
     """The envelope fields for `value[x]`, or None for a type that is not supported."""
 
     if "valueCodeableConcept" in resource:
         concept = resource["valueCodeableConcept"]
-        codings = _codings(concept)
-        if codings:
-            chosen = next((item for item in codings if item.get("system") in ECC), codings[0])
+        chosen = _answer(concept)
+        if chosen:
             return {"value_code": chosen["code"].strip()}
         return {"value_text": _text(_object(concept).get("text"))}
     if "valueQuantity" in resource:
@@ -260,21 +277,51 @@ def _value(resource: dict[str, Any]) -> dict[str, Any] | None:
     return None
 
 
+def _fill_in(resource: dict[str, Any]) -> tuple[dict[str, Any], str | None]:
+    """The envelope fields for an "Other (specify)" entry, or why no component was loaded.
+
+    The profile puts the typed text or number in one component whose code repeats the
+    coded answer. Anything else could belong to another question, so it is not guessed at.
+    """
+
+    source = resource.get("component")
+    if not source:
+        return {}, None
+    components = _objects(source)
+    if len(components) != 1:
+        return {}, f"has {len(components)} components where one fill-in is expected"
+    (component,) = components
+    answer = _answer(resource.get("valueCodeableConcept"))
+    code = answer and answer["code"].strip()
+    system = answer and _text(answer.get("system"))
+    if not any(item["code"].strip() == code
+               and (_text(item.get("system")) == system
+                    or ECC.issuperset((_text(item.get("system")), system)))
+               for item in _codings(component.get("code"))):
+        return {}, "has a component that does not repeat a coded answer"
+    fields = _value(component) if any(name in component for name in FILL_IN_VALUES) else None
+    if fields is None or "value_code" in fields:
+        return {}, "has a component whose value is not text or a number"
+    return fields, None
+
+
 def _observations(entries: list[_Entry], bundle: _Bundle, report_date: dict[str, Any] | None,
                   diagnostics: list[dict[str, str]]) -> Iterator[dict[str, Any]]:
     undated = 0
     for entry in entries:
         resource = entry.resource
-        if resource.get("status") in WITHDRAWN:
+        status = _text(resource.get("status"))
+        if status in WITHDRAWN:
             diagnostics.append(_diagnostic(
-                "warning", "OBSERVATION_WITHDRAWN",
-                f"{entry} is {resource['status']} and was not loaded"))
+                "warning", "OBSERVATION_WITHDRAWN", f"{entry} is {status} and was not loaded"))
             continue
         code = _ecc_code(resource.get("code"))
         if not any(name.startswith("value") for name in resource):
-            section = next((item["code"] for item in _codings(resource.get("code"))
-                            if str(item.get("system", "")).endswith(SECTION_SYSTEM)), None)
+            section = next((item["code"].strip() for item in _codings(resource.get("code"))
+                            if (_text(item.get("system")) or "").endswith(SECTION_SYSTEM)), None)
             if section or resource.get("hasMember"):
+                if section and not SECTION_CODE.fullmatch(section):
+                    section = None
                 members = [_ecc_code(member.resource.get("code")) or "a question with no eCC code"
                            for item in _objects(resource.get("hasMember"))
                            if (member := bundle.resolve(item, "Observation"))]
@@ -297,7 +344,12 @@ def _observations(entries: list[_Entry], bundle: _Bundle, report_date: dict[str,
                 "warning", "UNSUPPORTED_VALUE",
                 f"{entry} ({code}) has a value type that was not loaded"))
             continue
-        value = {"ecp_code": code, **fields}
+        fill_in, problem = _fill_in(resource)
+        if problem:
+            diagnostics.append(_diagnostic(
+                "warning", "COMPONENT_NOT_LOADED",
+                f"{entry} ({code}) {problem}; only its own value was loaded"))
+        value = {"ecp_code": code, **fields, **fill_in}
         if "effectiveDateTime" in resource:
             value["observation_date"] = _date(
                 resource["effectiveDateTime"], f"{entry} effectiveDateTime", diagnostics)
@@ -348,8 +400,9 @@ def parse_cpds(raw: bytes) -> list[dict[str, Any]]:
     envelopes: list[dict[str, Any]] = []
     for ordinal, report in enumerate(reports, 1):
         diagnostics: list[dict[str, str]] = []
-        if report.resource.get("status") in WITHDRAWN:
-            raise FhirParseError(f"{report} is {report.resource['status']}")
+        status = _text(report.resource.get("status"))
+        if status in WITHDRAWN:
+            raise FhirParseError(f"{report} is {status}")
         subject = bundle.resolve(report.resource.get("subject"), "Patient")
         if subject is None:
             raise FhirParseError(f"{report} has no subject Patient in the bundle")

@@ -124,10 +124,14 @@ python -m sdc_cdm intake load --dialect sqlite --db out/demo.db --algorithm eod_
 ```
 
 - Each `DiagnosticReport` becomes one report, identified by its specimen's accession number. Each
-  Observation with a CAP eCC code and a value becomes an answer.
+  Observation with a CAP eCC code and a value becomes an answer. Text or a number typed for an
+  "Other (specify)" answer is kept on the same row.
 - Section Observations, attachments, and other resource types are not loaded. Each is named in
   `intake.inbound_message_diagnostic`, including which questions a section groups. The exact bundle
   stays in `intake.inbound_message.raw_blob`, with any names in it, so protect that table.
+- A report with no accession gets no report version, and `bridge` leaves it out. `bridge` stops if
+  that leaves a patient with no report, or if a report has no full date on it or on its
+  Observations. Ingest warns about both (`ACCESSION_MISSING`, `REPORT_DATE_MISSING`).
 - `bridge` stops if any patient in the database has no birth year. The two published bundles,
   `Bundle-CPDSBundleA.json` and `Bundle-CPDSBundleB.json`, have no birth date, so load them into a
   database you do not need to bridge.

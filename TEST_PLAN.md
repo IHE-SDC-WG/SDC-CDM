@@ -237,8 +237,11 @@ canonical envelope and `intake load`, the same boundary as IMP-HL7.
 - [x] **IMP-FHIR-02** The Patient maps to one `intake.patient`, and re-importing the bundle adds none.
   `test_committed_bundles_load`.
 - [x] **IMP-FHIR-03** Each answered Observation produces a value row with its question code and value
-  (coded → code, quantity → number and unit, string → text).
-  `test_every_observation_and_resource_is_a_value_or_a_diagnostic`, `test_value_types`.
+  (coded → code, quantity → number and unit, string → text). An "Other (specify)" entry in a
+  component joins the row of its coded answer, and any other component is named in a diagnostic.
+  `test_every_observation_and_resource_is_a_value_or_a_diagnostic`, `test_value_types`,
+  `test_a_fill_in_loads_on_the_row_of_its_coded_answer`,
+  `test_a_component_that_is_not_a_fill_in_is_named_and_the_answer_still_loads`.
 - [x] **IMP-FHIR-04** Each section Observation is named in a diagnostic with its section code, its
   eCC code, and the questions it groups. Sections are not rows: the Python pipeline does not write
   `sdc_form_answer`. `test_every_observation_and_resource_is_a_value_or_a_diagnostic`.

@@ -57,13 +57,19 @@ bundle's reports.
   and a value. A coded answer uses its eCC coding, else its first coding. A
   quantity keeps its source digits, and one with a comparator such as `<` is
   text. An empty string is an explicit `"value_text": null`.
+- The text or number typed for an "Other (specify)" answer joins the row of its
+  coded answer, in `value_text` or `value_num`. It is read from the Observation's
+  single `component` when that component's code repeats the answer and its value
+  is a string, quantity, or integer. Any other component is named in a
+  `COMPONENT_NOT_LOADED` diagnostic and the answer still loads.
 - `report.accession` is the report's `Specimen.accessionIdentifier`. If the
   bundle has one report and it links no specimen, the bundle's specimens are used.
 - `patient.person_source_value` is the first identifier typed `MR`, else the
   first one. A Social Security number is never used. FHIR `male` and `female`
   become `M` and `F`; other codes stay as written.
 - Sections, resources that are not read, and anything else left out are named in
-  `diagnostics`, by entry position and never by content or resource ID.
+  `diagnostics`, by entry position and never by content or resource ID. A
+  section's code is quoted only when it is a plain token such as `TUMOR`.
 
 Date precision is `year`, `month`, `day`, `hour`, `minute`, or `second`.
 Components below the stated precision are null. An HL7 timezone offset, when
