@@ -149,11 +149,15 @@ class SeerApiClient:
         if staging_version is not None:
             return staging_version
         # SEER tags a staging version with a year (2025), not a NAACCR version (25).
-        year = str(entry.get("year_implemented"))
+        # A side with no year never matches, or two missing years would match.
+        year = entry.get("year_implemented")
         matches = [
             str(staging["version"])
             for staging in self.staging_versions(algorithm)
-            if staging.get("version") and str(staging.get("naaccr_version")) == year
+            if staging.get("version")
+            and year
+            and staging.get("naaccr_version")
+            and str(staging["naaccr_version"]) == str(year)
         ]
         if len(matches) != 1:
             found = ", ".join(matches) or "none"

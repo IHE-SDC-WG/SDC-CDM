@@ -100,6 +100,17 @@ def test_unmatched_staging_version_asks_for_the_flag(
     assert not list(tmp_path.iterdir())
 
 
+def test_missing_naaccr_year_does_not_match_untagged_staging_versions() -> None:
+    def transport(path: str) -> Any:
+        if path == "/rest/naaccr/versions":
+            return [{"version": "25"}]
+        return [{"algorithm": "tnm", "version": "2.1"}]
+
+    client = SeerApiClient("test-key", transport=transport)
+    with pytest.raises(SeerApiError, match="pass --staging-version"):
+        client.resolve_staging_version("25", "tnm")
+
+
 class _Response(io.BytesIO):
     def __enter__(self) -> Self:
         return self
