@@ -68,4 +68,9 @@ CREATE TABLE IF NOT EXISTS naaccr.person_episode (
     UNIQUE (person_id, episode_key)
 );
 
+-- The bridge and validate look up episode events by the clinical row they point at. The
+-- OHDSI DDL leaves omop.episode_event without a key or an index.
+CREATE INDEX IF NOT EXISTS omop.idx_episode_event_event
+    ON episode_event (event_id, episode_event_field_concept_id);
+
 COMMIT;

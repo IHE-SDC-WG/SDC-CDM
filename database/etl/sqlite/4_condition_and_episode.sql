@@ -227,6 +227,11 @@ JOIN etl.concept_constant disease ON disease.constant_name = 'episode_disease'
 JOIN etl.concept_constant episode_type
   ON episode_type.constant_name = 'episode_type_registry';
 
+-- The DELETE and INSERT below look up one event at a time in both tables.
+CREATE INDEX temp.bridge_episode_id ON bridge_episode (episode_id);
+CREATE INDEX temp.bridge_episode_event_key
+    ON bridge_episode_event (person_id, episode_key, event_id, field_concept_id);
+
 -- Remove owned episode events that are no longer staged for their kept episode.
 DELETE FROM omop.episode_event
 WHERE episode_id IN (SELECT episode_id FROM naaccr.person_episode)
