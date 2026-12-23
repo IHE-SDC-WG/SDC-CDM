@@ -298,7 +298,7 @@ erDiagram
   naaccr_item ||..o| NAACCR_CONCEPT_MAP : "item_num (version-independent)"
   naaccr_item ||..o{ NAACCR_VALUE_CONCEPT_MAP : "item_num (version-independent)"
   data_dictionary_version ||..o| CONCEPT_MAP_BUILD_STATE : "dd_version_id (no FK)"
-  naaccr_item ||..o{ LOCAL_CONCEPT_ALLOCATION : "item_num (version-independent)"
+  naaccr_item |o..o{ LOCAL_CONCEPT_ALLOCATION : "item_num (item and value kinds only)"
   naaccr_item ||..o{ NAACCR_VALUE : "verified item_num only"
   staging_schema ||..o{ NAACCR_VALUE : "schema_id_number (no FK)"
   SDC_REPORT ||..o{ NAACCR_VALUE : "sdc_report_id (cross-schema, no FK)"

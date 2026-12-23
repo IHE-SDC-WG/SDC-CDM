@@ -49,11 +49,13 @@ the DDL. CI checks only part of them: `../src/python/tests/test_diagrams.py` com
 columns, and column types in `naaccr.mmd` and `sdc.mmd` with a fresh SQLite build. Nothing checks
 key markers, relationships, or the other diagrams.
 
-Source of truth is the **SQLite** DDL, the only dialect with every table in one file per schema:
+Source of truth is the **SQLite** DDL. Each schema's tables are in one file, except `naaccr`,
+which has two:
 
 - `../database/schemas/etl/ddl/sqlite/1_etl_sqlite_ddl.sql`
 - `../database/schemas/intake/ddl/sqlite/1_intake_sqlite_ddl.sql`
 - `../database/schemas/naaccr/ddl/sqlite/1_naaccr_sqlite_ddl.sql`
+- `../database/schemas/naaccr/ddl/sqlite/3_naaccr_report_version_sqlite.sql` (report groups, report versions, condition and episode provenance)
 - `../database/schemas/sdc/ddl/sqlite/1_sdc_sqlite_ddl.sql`
 - `../database/schemas/omop/ddl/sqlite/1_OMOPCDM_sqlite_5.4_ddl.sql`
 - `../database/etl/sqlite/1_person_and_period.sql` through `4_condition_and_episode.sql` (the bridge, in manifest order)
