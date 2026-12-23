@@ -281,3 +281,9 @@ The C# suite covers only the SDC XML library.
 
 Historical artifacts from the retired combined OMOP-SDC model are available in Git at commit
 [`6304b3e`](https://github.com/IHE-SDC-WG/SDC-CDM/tree/6304b3e).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). Some bundled third-party material, including the
+CAP templates and forms, is not covered; see [NOTICE.md](NOTICE.md). Contributions follow
+[CONTRIBUTING.md](CONTRIBUTING.md).

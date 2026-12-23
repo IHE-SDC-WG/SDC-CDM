@@ -56,8 +56,7 @@ sample_data/         single source of truth for fixtures (see Cleanup)
 - Python database tests build a fresh throwaway SQLite control database through the manifest;
   no test depends on another test's database.
 - C# SDC tests use a fresh in-memory `SdcSqliteStore`.
-- Fixtures should live in `sample_data/` only. The remaining C# test fixture copy is tracked by
-  CLEAN-01 below.
+- Fixtures live in `sample_data/` only.
 - Import tests must assert on **row contents**, not just "ran without throwing" — the
   focused SDC importer tests are the floor, not the bar.
 - Each ETL test that mutates state gets a matching **idempotency** test (run twice,
@@ -870,10 +869,8 @@ time**, so no new golden files are needed for the core checks (SDCOM-03/04).
 
 ## Cleanup (from issue #82)
 
-- [ ] **CLEAN-01** Deduplicate fixtures. Python fixtures, including the synthetic two-OBR
-  message, all live under `sample_data/`. The only copy left is
-  `src/csharp/SdcCdm.Sdc.Tests/TestData/SDC_Form.xml`: move it into `sample_data/` and link it
-  from the test csproj the way `TemplateHistory-small.csv` already is.
+- [x] **CLEAN-01** Deduplicate fixtures. Python and C# fixtures all live under `sample_data/`;
+  the C# test csproj links the ones it uses.
 - [x] **CLEAN-02** Frozen importer outputs live under `contracts/golden/` for the Python
   conformance tests. The Phase 0 C# suite does not consume shared golden files.
 - [x] **CLEAN-03** CI has independent `python-sqlite`, `csharp-sdc`, and
@@ -886,7 +883,7 @@ time**, so no new golden files are needed for the core checks (SDCOM-03/04).
    4.2 `OMOP-02`, `OMOP-07`, `BRIDGE-06`; 4.3 `OMOP-03/04`, `BRIDGE-07..10`; 4.4 `BRIDGE-11`;
    4.5 `OMOP-08`, `OMOP-10`, `OMOP-12`, `NAACCR-05/06`, `BRIDGE-12`, then retire the old bridge
    (done).
-2. **CLEAN-01** alongside, so new tests are written against `sample_data/` from day one.
+2. **CLEAN-01** alongside, so new tests are written against `sample_data/` from day one (done).
 3. Phase 5 CSV-export checks `CSV-01..06` (#95) (done).
 4. **Phase 6 in child order** (#96) starts with 6.1 `DOC-01/02` (#157, done). Phase 6.2 covers
    advisory HL7 intake, template CSV re-import, and SQL Server dictionary migration (#158).

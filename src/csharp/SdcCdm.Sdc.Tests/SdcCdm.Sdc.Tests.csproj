@@ -11,9 +11,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <None Update="TestData\SDC_Form.xml">
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
+    <Content Include="..\..\..\sample_data\sdc_xml\ADRENAL_GLAND.xml"
+             Link="TestData\ADRENAL_GLAND.xml"
+             CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\sample_data\test-fixtures\TemplateHistory-small.csv"
              Link="TestData\TemplateHistory-small.csv"
              CopyToOutputDirectory="PreserveNewest" />
